@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Header, UploadFile, File, Form
+from fastapi import APIRouter, Depends, HTTPException, Header, UploadFile, File, Form, BackgroundTasks
 from pydantic import BaseModel
 from typing import List, Optional
 import os
@@ -51,7 +51,7 @@ def get_pending_users(user: dict = Depends(require_tenant_admin)):
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.post("/users/status")
-def update_user_status(req: StatusUpdate, user: dict = Depends(require_tenant_admin)):
+def update_user_status(req: StatusUpdate, background_tasks: BackgroundTasks, user: dict = Depends(require_tenant_admin)):
     try:
         with get_db_connection() as conn:
             with conn.cursor() as cur:

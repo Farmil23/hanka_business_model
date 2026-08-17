@@ -1,9 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
 from pydantic import BaseModel
 import bcrypt
 from app.services.auth.client_manager import get_db_connection, get_password_hash
 from app.services.auth.jwt_handler import create_access_token
 from app.config import settings
+import uuid
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -19,7 +20,7 @@ class LoginRequest(BaseModel):
     password: str
 
 @router.post("/register")
-def register(request: RegisterRequest):
+def register(request: RegisterRequest, background_tasks: BackgroundTasks):
     print("DEBUG: Register endpoint hit", flush=True)
     try:
         print("DEBUG: Getting db connection", flush=True)
@@ -62,6 +63,8 @@ def register(request: RegisterRequest):
                     )
                     new_user_id = cur.fetchone()[0]
                 
+                # In-app notification logic can be handled here or simply polled by admin dashboard
+                
         return {"message": "Registration successful. Please wait for an admin to approve your account.", "user_id": new_user_id}
     except HTTPException as e:
         raise e
@@ -98,5 +101,48 @@ def login(request: LoginRequest):
                 }
     except HTTPException as e:
         raise e
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
+
+@router.post("/demo")
+def create_demo_session():
+    try:
+        demo_username = f"demo_{uuid.uuid4().hex[:8]}@enterprise.com"
+        demo_password = "demo"
+        hashed_pwd = get_password_hash(demo_password)
+        tenant_id = "demo_company"
+        role = "regular_user"
+        
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT id FROM tenants WHERE id = %s", (tenant_id,))
+                if not cur.fetchone():
+                    api_key = f"sk-rag-{uuid.uuid4().hex}"
+                    cur.execute(
+                        "INSERT INTO tenants (id, name, api_key) VALUES (%s, %s, %s)",
+                        (tenant_id, "Enterprise Demo", api_key)
+                    )
+                
+                is_local = getattr(settings, "USE_LOCAL_DB", False)
+                if is_local:
+                    cur.execute(
+                        "INSERT INTO users (username, password_hash, tenant_id, role, status) VALUES (%s, %s, %s, %s, %s)",
+                        (demo_username, hashed_pwd, tenant_id, role, "approved")
+                    )
+                else:
+                    cur.execute(
+                        "INSERT INTO users (username, password_hash, tenant_id, role, status) VALUES (%s, %s, %s, %s, %s) RETURNING id",
+                        (demo_username, hashed_pwd, tenant_id, role, "approved")
+                    )
+                    
+        access_token = create_access_token(data={"sub": demo_username, "role": role, "tenant_id": tenant_id})
+        
+        return {
+            "access_token": access_token, 
+            "token_type": "bearer",
+            "role": role,
+            "tenant_id": tenant_id,
+            "username": demo_username
+        }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
