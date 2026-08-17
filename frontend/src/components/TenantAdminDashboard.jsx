@@ -216,6 +216,39 @@ export default function TenantAdminDashboard() {
 
     return (
     <div style={{ display: 'flex', width: '100%', height: '100vh', backgroundColor: '#05070f', color: '#fff', fontFamily: 'Inter, sans-serif', overflow: 'hidden', position: 'relative' }}>
+        <style>{`
+          @keyframes slideUp {
+            from { transform: translateY(100px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+          }
+        `}</style>
+        
+        {/* IN-APP ADMIN NOTIFICATION */}
+        {pendingUsers.length > 0 && (
+            <div style={{
+                position: 'fixed', bottom: '2rem', right: '2rem', zIndex: 1000,
+                background: 'rgba(10, 15, 30, 0.95)', backdropFilter: 'blur(10px)',
+                border: '1px solid rgba(245, 158, 11, 0.3)', borderLeft: '4px solid #f59e0b',
+                padding: '1.25rem', borderRadius: '0.75rem', color: '#fff',
+                boxShadow: '0 10px 25px -5px rgba(245, 158, 11, 0.3)',
+                display: 'flex', alignItems: 'center', gap: '1rem',
+                animation: 'slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1)'
+            }}>
+                <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'rgba(245, 158, 11, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <Users size={20} color="#f59e0b" />
+                </div>
+                <div>
+                    <h4 style={{ margin: '0 0 0.25rem 0', color: '#f59e0b', fontSize: '1rem', fontWeight: 600 }}>{pendingUsers.length} Pendaftar Baru</h4>
+                    <p style={{ margin: 0, fontSize: '0.85rem', color: '#a1a1aa' }}>Menunggu persetujuan Anda di tab Users.</p>
+                </div>
+                <button 
+                    onClick={() => setActiveTab('settings')}
+                    style={{ marginLeft: '1rem', background: '#f59e0b', border: 'none', color: '#fff', padding: '0.5rem 1rem', borderRadius: '0.5rem', cursor: 'pointer', fontWeight: 600, fontSize: '0.85rem' }}
+                >
+                    Lihat
+                </button>
+            </div>
+        )}
         
         {/* COLLAPSIBLE SIDEBAR */}
         <div className="admin-sidebar" style={{ 
