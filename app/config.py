@@ -27,5 +27,7 @@ class Settings:
     # Relational Database
     POSTGRES_URL = os.getenv("POSTGRES_URL")
     USE_LOCAL_DB = os.getenv("USE_LOCAL_DB", "true").lower() == "true"
+    
+    RESEND_API_KEY = os.getenv("RESEND_API_KEY")
 
 settings = Settings()

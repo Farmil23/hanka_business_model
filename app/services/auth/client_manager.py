@@ -115,6 +115,11 @@ def setup_tables():
                     cur.execute("ALTER TABLE usage_logs ADD COLUMN sources TEXT")
                 except Exception:
                     pass
+                try:
+                    cur.execute("ALTER TABLE users ADD COLUMN status VARCHAR(50) NOT NULL DEFAULT 'pending'")
+                except Exception:
+                    pass
+
                     
                 cur.execute(f"""
                     CREATE TABLE IF NOT EXISTS chat_threads (

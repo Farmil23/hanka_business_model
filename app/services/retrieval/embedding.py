@@ -27,14 +27,12 @@ def _probe_openai():
         return model
     
     except Exception as e:
-        logfire.warning(f"OpenAI mengalami kendala : {e}. sentence transformer digunakan sebagai fallback")
-        return None
-    
+        logfire.error(f"OpenAI mengalami kendala : {e}. Fallback lokal dimatikan untuk mencegah server crash (OOM).")
+        raise e
     
 def _load_fallback():
-    from sentence_transformers import SentenceTransformer
-    logfire.info("Loading sentence Transformer akan digunakan")
-    return SentenceTransformer("all-mpnet-base-v2")
+    # Dimatikan untuk mencegah OOM di Back4App
+    raise RuntimeError("Local embedding fallback is disabled to prevent Out-Of-Memory crashes.")
 
 def _init():
     global _active_model, _model_type
