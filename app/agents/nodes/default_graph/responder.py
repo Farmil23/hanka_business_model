@@ -9,7 +9,7 @@ llm = get_robust_llm(temperature=0)
 
 class OutputSchema(BaseModel):
     answer: str = Field(description="The highly detailed, comprehensive, and professional markdown-formatted answer to the user's query.")
-    suggested_questions: list[str] = Field(description="Up to 2 short, clickable follow-up questions related to the context dalam bahasa indonesia.")
+    suggested_questions: list[str] = Field(description="Up to 2 short follow-up questions formulated from the USER's perspective (e.g., 'Bagaimana cara kerjanya?', 'Apa langkah selanjutnya?'). Harus dalam bahasa Indonesia.")
 
 structured_llm = llm.with_structured_output(OutputSchema)
 
@@ -36,7 +36,9 @@ def generate_node(state: AgentState):
             1. Be highly detailed, comprehensive, and professional. 
             2. Use markdown formatting (bullet points, bold text, code blocks if necessary) to make the information easy to read.
             3. Do NOT provide brief or shallow answers.
-            4. You MUST also provide up to 2 short, highly relevant follow-up questions that the user might want to ask next.
+            4. You MUST provide up to 2 short, highly relevant follow-up questions formulated from the USER's perspective.
+            5. CRITICAL: DO NOT write or include the suggested questions inside your main text answer. They must ONLY be placed in the designated `suggested_questions` structured output field.
+            6. Use blockquotes (`>`) to highlight important TIPS, WARNINGS, or DEFINITIONS so they render as callouts.
 
             CONVERSATION HISTORY:
             {history_str}
@@ -68,7 +70,9 @@ def generate_node(state: AgentState):
             1. Be highly detailed, comprehensive, and professional. 
             2. Use markdown formatting (bullet points, bold text, code blocks if necessary) to make the information easy to read.
             3. Do NOT provide brief or shallow answers; explain the technical context thoroughly.
-            4. You MUST also provide up to 2 short, highly relevant follow-up questions that the user might want to ask next based on the context.
+            4. You MUST provide up to 2 short, highly relevant follow-up questions formulated from the USER's perspective based on the context.
+            5. CRITICAL: DO NOT write or include the suggested questions inside your main text answer. They must ONLY be placed in the designated `suggested_questions` structured output field.
+            6. Use blockquotes (`>`) to highlight important TIPS, WARNINGS, or DEFINITIONS so they render as callouts.
 
             TECHNICAL CONTEXT:
             {full_context}
