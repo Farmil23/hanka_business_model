@@ -25,10 +25,9 @@ export default function LandingPage() {
   const handleDemoLogin = async () => {
     setIsDemoLoading(true)
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL || (window.location.hostname === 'localhost' ? 'http://localhost:8000' : window.location.origin)}/auth/login`, {
+      const response = await fetch(`${import.meta.env.VITE_API_URL || (window.location.hostname === 'localhost' ? 'http://localhost:8000' : window.location.origin)}/auth/demo`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: 'demo@enterprise.com', password: 'demo' })
+        headers: { 'Content-Type': 'application/json' }
       })
 
       if (response.ok) {
@@ -39,11 +38,11 @@ export default function LandingPage() {
         localStorage.removeItem('rag_has_seen_onboarding')
         navigate('/chat')
       } else {
-        alert(t('landing.alert_demo_not_ready'))
+        alert(t('landing.alert_demo_not_ready') || 'Sistem demo sedang tidak tersedia.')
       }
     } catch (error) {
       console.error(error)
-      alert(t('landing.alert_error_server'))
+      alert(t('landing.alert_error_server') || 'Terjadi kesalahan koneksi.')
     } finally {
       setIsDemoLoading(false)
     }
@@ -75,9 +74,6 @@ export default function LandingPage() {
         <div className="nav-links hide-mobile" style={{ display: 'flex', gap: '2rem', alignItems: 'center' }}>
           <button onClick={() => scrollToSection('features')} style={{ background: 'none', border: 'none', color: '#94a3b8', fontSize: '0.95rem', fontWeight: 500, cursor: 'pointer', transition: 'color 0.2s' }} onMouseOver={e=>e.currentTarget.style.color='#fff'} onMouseOut={e=>e.currentTarget.style.color='#94a3b8'}>{t('landing.nav_features')}</button>
           <button onClick={() => scrollToSection('faq')} style={{ background: 'none', border: 'none', color: '#94a3b8', fontSize: '0.95rem', fontWeight: 500, cursor: 'pointer', transition: 'color 0.2s' }} onMouseOver={e=>e.currentTarget.style.color='#fff'} onMouseOut={e=>e.currentTarget.style.color='#94a3b8'}>{t('landing.faq_title')}</button>
-          <button style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.2)', color: '#fff', fontWeight: 500, padding: '0.5rem 1.25rem', borderRadius: '4px', cursor: 'pointer', transition: 'all 0.2s' }} onMouseOver={e=>e.currentTarget.style.background='rgba(255,255,255,0.05)'} onMouseOut={e=>e.currentTarget.style.background='transparent'}>
-            {t('landing.hero_btn_book')}
-          </button>
         </div>
 
         {/* Right Action & Mobile Menu Toggle */}
@@ -103,9 +99,6 @@ export default function LandingPage() {
           <div className="mobile-menu" style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: 'rgba(5, 7, 20, 0.95)', backdropFilter: 'blur(16px)', borderBottom: '1px solid rgba(255,255,255,0.06)', padding: '2rem', display: 'flex', flexDirection: 'column', gap: '1.5rem', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
             <button onClick={() => { scrollToSection('features'); setIsMobileMenuOpen(false); }} style={{ background: 'none', border: 'none', color: '#f8fafc', fontSize: '1.2rem', fontWeight: 500, cursor: 'pointer', textAlign: 'left' }}>{t('landing.mobile_solutions')}</button>
             <button onClick={() => { scrollToSection('faq'); setIsMobileMenuOpen(false); }} style={{ background: 'none', border: 'none', color: '#f8fafc', fontSize: '1.2rem', fontWeight: 500, cursor: 'pointer', textAlign: 'left' }}>{t('landing.mobile_faq')}</button>
-            <button onClick={() => setIsMobileMenuOpen(false)} style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.2)', color: '#fff', fontWeight: 500, padding: '0.75rem', borderRadius: '4px', cursor: 'pointer', fontSize: '1.1rem', textAlign: 'center', marginTop: '1rem' }}>
-              {t('landing.mobile_book')}
-            </button>
           </div>
         )}
       </nav>
@@ -132,7 +125,7 @@ export default function LandingPage() {
                   <span style={{ fontWeight: 600 }}>{t('landing.hero_title_2')}</span>
               </h1>
               <p className="hero-subtitle" style={{ fontSize: '1.15rem', color: '#94a3b8', lineHeight: 1.6, margin: '0 0 2.5rem 0', maxWidth: '500px' }}>
-                  {t('landing.hero_subtitle')}
+                  Akses asisten AI khusus perusahaan Anda. Silakan mulai dengan masuk menggunakan akun yang telah diberikan oleh Administrator Anda.
               </p>
               
               <div className="hero-buttons" style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
@@ -142,16 +135,16 @@ export default function LandingPage() {
                       style={{ 
                           background: '#2563eb', color: '#fff', border: 'none', padding: '0.85rem 1.75rem', 
                           borderRadius: '4px', fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', 
-                          cursor: isDemoLoading ? 'wait' : 'pointer', transition: 'all 0.2s' 
+                          cursor: isDemoLoading ? 'wait' : 'pointer', transition: 'all 0.2s', fontWeight: 600
                       }} 
                       onMouseOver={e=>{if(!isDemoLoading){e.currentTarget.style.background='#1d4ed8'}}} 
                       onMouseOut={e=>{if(!isDemoLoading){e.currentTarget.style.background='#2563eb'}}}
                   >
-                      {isDemoLoading ? t('landing.btn_loading') : t('landing.hero_btn_demo')} 
+                      {isDemoLoading ? 'Memuat...' : 'Coba Demo Langsung'} 
                       <ChevronRight size={16} />
                   </button>
-                  <Link to="/login" style={{ textDecoration: 'none', background: '#fff', color: '#0f172a', fontWeight: 500, padding: '0.85rem 1.75rem', borderRadius: '4px', fontSize: '1rem', display: 'flex', alignItems: 'center', transition: 'all 0.2s' }} onMouseOver={e=>{e.currentTarget.style.background='#f1f5f9'}} onMouseOut={e=>{e.currentTarget.style.background='#fff'}}>
-                      {t('landing.hero_btn_email')}
+                  <Link to="/login" style={{ textDecoration: 'none', background: '#fff', color: '#0f172a', fontWeight: 600, padding: '0.85rem 1.75rem', borderRadius: '4px', fontSize: '1rem', display: 'flex', alignItems: 'center', transition: 'all 0.2s' }} onMouseOver={e=>{e.currentTarget.style.background='#f1f5f9'}} onMouseOut={e=>{e.currentTarget.style.background='#fff'}}>
+                      Log In
                   </Link>
               </div>
             </div>
@@ -203,6 +196,50 @@ export default function LandingPage() {
         </div>
       </main>
 
+      {/* How to Start Section */}
+      <section id="how-to-start" className="section-padding" style={{ padding: '6rem 4rem', background: '#070a18', position: 'relative', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+        <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
+            <div style={{ textAlign: 'center', marginBottom: '4rem' }}>
+                <div style={{ color: '#38bdf8', fontSize: '0.85rem', fontWeight: 600, letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '1rem' }}>Panduan Pengguna</div>
+                <h2 className="section-title" style={{ fontSize: '2.8rem', fontWeight: 400, color: '#f8fafc', margin: 0 }}>
+                    Cara Memulai Hanka AI
+                </h2>
+                <p style={{ color: '#94a3b8', fontSize: '1.1rem', marginTop: '1rem', maxWidth: '600px', margin: '1rem auto 0' }}>
+                    Ikuti tiga langkah mudah ini untuk mulai memanfaatkan asisten cerdas yang telah dilatih dengan data perusahaan Anda.
+                </p>
+            </div>
+            
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '2rem' }}>
+                {/* Step 1 */}
+                <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '12px', padding: '2.5rem 2rem', position: 'relative' }}>
+                    <div style={{ position: 'absolute', top: '-20px', left: '2rem', background: '#2563eb', color: '#fff', width: '40px', height: '40px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', fontWeight: 'bold', boxShadow: '0 10px 25px -5px rgba(37,99,235,0.5)' }}>1</div>
+                    <h3 style={{ fontSize: '1.3rem', color: '#fff', marginBottom: '1rem', marginTop: '1rem' }}>Masuk (Log In)</h3>
+                    <p style={{ color: '#94a3b8', fontSize: '0.95rem', lineHeight: 1.6 }}>Gunakan <strong>Username</strong> dan <strong>Password</strong> yang telah diberikan oleh Administrator Perusahaan Anda. Tidak perlu mendaftar mandiri.</p>
+                </div>
+
+                {/* Step 2 */}
+                <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '12px', padding: '2.5rem 2rem', position: 'relative' }}>
+                    <div style={{ position: 'absolute', top: '-20px', left: '2rem', background: '#10b981', color: '#fff', width: '40px', height: '40px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', fontWeight: 'bold', boxShadow: '0 10px 25px -5px rgba(16,185,129,0.5)' }}>2</div>
+                    <h3 style={{ fontSize: '1.3rem', color: '#fff', marginBottom: '1rem', marginTop: '1rem' }}>Pilih Dokumen</h3>
+                    <p style={{ color: '#94a3b8', fontSize: '0.95rem', lineHeight: 1.6 }}>AI sudah secara otomatis membaca seluruh <strong>Knowledge Base</strong> (Pusat Pengetahuan) perusahaan. Anda bebas bertanya tanpa harus mengunggah file lagi.</p>
+                </div>
+
+                {/* Step 3 */}
+                <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '12px', padding: '2.5rem 2rem', position: 'relative' }}>
+                    <div style={{ position: 'absolute', top: '-20px', left: '2rem', background: '#8b5cf6', color: '#fff', width: '40px', height: '40px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', fontWeight: 'bold', boxShadow: '0 10px 25px -5px rgba(139,92,246,0.5)' }}>3</div>
+                    <h3 style={{ fontSize: '1.3rem', color: '#fff', marginBottom: '1rem', marginTop: '1rem' }}>Mulai Obrolan</h3>
+                    <p style={{ color: '#94a3b8', fontSize: '0.95rem', lineHeight: 1.6 }}>Ketik pertanyaan Anda tentang SOP, Kebijakan, atau Laporan. AI akan menjawab secara instan disertai <strong>kutipan sumber dokumen</strong> yang akurat.</p>
+                </div>
+            </div>
+            
+            <div style={{ textAlign: 'center', marginTop: '4rem' }}>
+                <Link to="/login" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.5rem', background: 'transparent', border: '1px solid rgba(255,255,255,0.2)', color: '#fff', padding: '0.85rem 2rem', borderRadius: '99px', fontSize: '1rem', fontWeight: 500, transition: 'all 0.2s' }} onMouseOver={e=>{e.currentTarget.style.background='rgba(255,255,255,0.05)'; e.currentTarget.style.borderColor='rgba(255,255,255,0.4)'}} onMouseOut={e=>{e.currentTarget.style.background='transparent'; e.currentTarget.style.borderColor='rgba(255,255,255,0.2)'}}>
+                    Log In Sekarang <ChevronRight size={16} />
+                </Link>
+            </div>
+        </div>
+      </section>
+
       {/* Features Grid */}
       <section id="features" className="section-padding" style={{ padding: '6rem 4rem', background: '#0a0d1c', position: 'relative', zIndex: 10 }}>
         <h2 className="section-title" style={{ textAlign: 'center', fontSize: '2.8rem', fontWeight: 400, marginBottom: '4rem', color: '#f8fafc' }}>
@@ -249,9 +286,9 @@ export default function LandingPage() {
         </div>
         
         <div style={{ textAlign: 'center', marginTop: '4rem' }}>
-            <button style={{ background: '#fff', color: '#000', border: 'none', padding: '1rem 2rem', fontSize: '1rem', fontWeight: 500, borderRadius: '4px', cursor: 'pointer' }}>
-                {t('landing.btn_start_free')}
-            </button>
+            <Link to="/login" style={{ textDecoration: 'none', background: '#fff', color: '#000', border: 'none', padding: '1rem 2rem', fontSize: '1rem', fontWeight: 600, borderRadius: '4px', cursor: 'pointer', display: 'inline-block' }}>
+                Masuk ke Sistem AI
+            </Link>
         </div>
       </section>
 
@@ -289,13 +326,13 @@ export default function LandingPage() {
               <p style={{ fontSize: '1.2rem', color: '#94a3b8', marginBottom: '3rem', maxWidth: '600px', margin: '0 auto 3rem auto', lineHeight: 1.6 }}>{t('landing.cta_subtitle')}</p>
               
               <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center' }}>
-                  <Link to="/login" style={{ textDecoration: 'none', background: '#fff', color: '#000', padding: '1rem 2rem', borderRadius: '4px', fontWeight: 600, fontSize: '1.05rem', display: 'flex', alignItems: 'center', gap: '0.5rem', transition: 'transform 0.2s' }} onMouseOver={e=>e.currentTarget.style.transform='translateY(-2px)'} onMouseOut={e=>e.currentTarget.style.transform='none'}>
-                      {t('landing.hero_btn_email')}
-                  </Link>
-                  <button onClick={handleDemoLogin} disabled={isDemoLoading} style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.2)', color: '#fff', padding: '1rem 2rem', borderRadius: '4px', fontWeight: 500, fontSize: '1.05rem', cursor: isDemoLoading ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem', transition: 'all 0.2s' }} onMouseOver={e=>{if(!isDemoLoading){e.currentTarget.style.background='rgba(255,255,255,0.05)'; e.currentTarget.style.borderColor='rgba(255,255,255,0.4)'}}} onMouseOut={e=>{if(!isDemoLoading){e.currentTarget.style.background='transparent'; e.currentTarget.style.borderColor='rgba(255,255,255,0.2)'}}}>
-                      {isDemoLoading ? <div style={{width:'18px',height:'18px',border:'2px solid rgba(255,255,255,0.3)',borderTop:'2px solid #fff',borderRadius:'50%',animation:'spin 1s linear infinite'}}/> : <Globe size={18}/>}
-                      {t('landing.hero_btn_demo')}
+                  <button onClick={handleDemoLogin} disabled={isDemoLoading} style={{ background: '#fff', border: 'none', color: '#000', padding: '1rem 2rem', borderRadius: '4px', fontWeight: 600, fontSize: '1.05rem', cursor: isDemoLoading ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem', transition: 'transform 0.2s' }} onMouseOver={e=>{if(!isDemoLoading){e.currentTarget.style.transform='translateY(-2px)'}}} onMouseOut={e=>{if(!isDemoLoading){e.currentTarget.style.transform='none'}}}>
+                      {isDemoLoading ? <div style={{width:'18px',height:'18px',border:'2px solid rgba(0,0,0,0.3)',borderTop:'2px solid #000',borderRadius:'50%',animation:'spin 1s linear infinite'}}/> : <Globe size={18}/>}
+                      Akses Mode Demo
                   </button>
+                  <Link to="/login" style={{ textDecoration: 'none', background: 'transparent', border: '1px solid rgba(255,255,255,0.2)', color: '#fff', padding: '1rem 2rem', borderRadius: '4px', fontWeight: 500, fontSize: '1.05rem', display: 'flex', alignItems: 'center', gap: '0.5rem', transition: 'all 0.2s' }} onMouseOver={e=>{e.currentTarget.style.background='rgba(255,255,255,0.05)'; e.currentTarget.style.borderColor='rgba(255,255,255,0.4)'}} onMouseOut={e=>{e.currentTarget.style.background='transparent'; e.currentTarget.style.borderColor='rgba(255,255,255,0.2)'}}>
+                      Log In Sekarang
+                  </Link>
               </div>
           </div>
       </section>
@@ -362,12 +399,12 @@ export default function LandingPage() {
                       
                       <button 
                         onClick={handleDemoLogin}
-                        style={{ background: '#fff', color: '#000', border: 'none', padding: '1rem', borderRadius: '4px', fontWeight: 500, fontSize: '1rem', marginBottom: '1rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
-                          <Scale size={18} /> {t('landing.modal_btn_demo')}
+                        style={{ background: '#fff', color: '#000', border: 'none', padding: '1rem', borderRadius: '4px', fontWeight: 600, fontSize: '1rem', marginBottom: '1rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
+                          <Scale size={18} /> Coba Akun Demo
                       </button>
                       
                       <Link to="/login" style={{ textDecoration: 'none', background: 'transparent', border: '1px solid rgba(255,255,255,0.2)', color: '#fff', padding: '1rem', borderRadius: '4px', fontWeight: 500, fontSize: '1rem', textAlign: 'center' }}>
-                          {t('landing.modal_btn_email')}
+                          Masuk dengan Email
                       </Link>
                   </div>
                   

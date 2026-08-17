@@ -11,8 +11,9 @@ const content = {
         desc: "Everything you need to know about operating your AI Assistant and managing documents safely.",
         
         sec_intro: "Introduction",
-        sec_chat: "How to Ask",
-        sec_upload: "Upload Documents",
+        sec_chat: "User Guide: How to Ask",
+        sec_upload: "Admin: Upload Documents",
+        sec_admin: "Admin: Dashboard & Users",
         sec_perf: "Performance & Cache",
         sec_sec: "Security & Limits",
 
@@ -32,7 +33,7 @@ const content = {
         li_chat_3: "Cross-Reference:",
         li_chat_3_desc: "The AI can combine information from multiple documents at once. You don't need to specify which document it came from.",
 
-        h_upload: "Upload Documents",
+        h_upload: "Admin Guide: Upload Documents",
         p_upload: "Only users with the Tenant Admin or Super Admin role can upload new documents. Uploaded documents will be immediately processed and can be queried within seconds.",
         li_up_1: "Login using your Administrator account.",
         li_up_2: "Go to the Admin Dashboard menu (gear icon).",
@@ -40,6 +41,12 @@ const content = {
         li_up_4: "Wait until the progress reaches 100% and the status becomes 'Indexed'.",
         li_up_5: "Return to the Chat menu, and you can start asking about the document.",
         box_up: "Supported Formats: Currently the system supports .txt, .pdf, and .docx files. Make sure the file is not password-protected.",
+
+        h_admin: "Admin Guide: Dashboard & Users",
+        p_admin: "As a Tenant Admin, you have full control over your company's workspace.",
+        li_admin_1: "User Approvals: New employees who register must be manually approved. Go to the Dashboard, find the pending user, and click 'Approve'.",
+        li_admin_2: "Usage Analytics: Monitor token usage, total queries, and active users in real-time.",
+        li_admin_3: "Document Deletion: You can delete outdated documents from the 'Tenant Files' tab. This will instantly remove them from the AI's memory.",
 
         h_perf: "Caching System & Performance",
         p_perf: "This Enterprise RAG is designed for speed. Our system uses a Semantic Caching architecture to avoid reprocessing similar questions.",
@@ -67,8 +74,9 @@ const content = {
         desc: "Segala hal yang perlu Anda ketahui tentang cara mengoperasikan Asisten AI dan mengelola dokumen dengan aman.",
         
         sec_intro: "Pengantar",
-        sec_chat: "Cara Bertanya",
-        sec_upload: "Unggah Dokumen",
+        sec_chat: "Panduan User: Cara Bertanya",
+        sec_upload: "Admin: Unggah Dokumen",
+        sec_admin: "Admin: Dashboard & Pengguna",
         sec_perf: "Performa & Cache",
         sec_sec: "Keamanan & Batasan",
 
@@ -88,7 +96,7 @@ const content = {
         li_chat_3: "Lintas Dokumen:",
         li_chat_3_desc: "AI dapat menggabungkan informasi dari berbagai dokumen sekaligus. Anda tidak perlu repot menyebutkan dari dokumen mana asalnya.",
 
-        h_upload: "Unggah Dokumen",
+        h_upload: "Panduan Admin: Unggah Dokumen",
         p_upload: "Hanya pengguna dengan peran Tenant Admin atau Super Admin yang dapat mengunggah dokumen baru. Dokumen yang diunggah akan langsung diproses dan bisa ditanyakan dalam hitungan detik.",
         li_up_1: "Login menggunakan akun Administrator Anda.",
         li_up_2: "Masuk ke menu Admin Dashboard (ikon roda gigi di pojok atau panel admin).",
@@ -96,6 +104,12 @@ const content = {
         li_up_4: "Tunggu hingga progres mencapai 100% dan status dokumen menjadi 'Indexed'.",
         li_up_5: "Kembali ke menu Chat, dan Anda sudah bisa bertanya tentang isi dokumen tersebut.",
         box_up: "Format yang Didukung: Saat ini sistem mendukung eksekusi file teks .txt, dokumen PDF .pdf, dan file Word .docx. Pastikan file tidak diproteksi oleh password.",
+
+        h_admin: "Panduan Admin: Dashboard & Pengguna",
+        p_admin: "Sebagai Tenant Admin, Anda memiliki kendali penuh atas ruang kerja (workspace) perusahaan Anda.",
+        li_admin_1: "Persetujuan Pengguna (Approvals): Karyawan baru yang mendaftar harus disetujui secara manual. Buka Dashboard, cari pengguna berstatus 'Pending', lalu klik 'Approve'.",
+        li_admin_2: "Analitik Penggunaan: Pantau penggunaan token, total pertanyaan, dan pengguna aktif secara real-time.",
+        li_admin_3: "Penghapusan Dokumen: Anda dapat menghapus dokumen yang sudah usang dari tab 'Tenant Files'. Ini akan langsung menghapusnya dari ingatan AI.",
 
         h_perf: "Sistem Cache & Performa",
         p_perf: "Enterprise RAG ini dirancang untuk kecepatan. Sistem kami menggunakan arsitektur Semantic Caching untuk menghindari pemrosesan ulang pada pertanyaan yang serupa.",
@@ -128,6 +142,7 @@ export default function Guide() {
         { id: 'intro', title: t.sec_intro, icon: <BookOpen size={18} /> },
         { id: 'chat', title: t.sec_chat, icon: <MessageSquare size={18} /> },
         { id: 'upload', title: t.sec_upload, icon: <UploadCloud size={18} /> },
+        { id: 'admin', title: t.sec_admin, icon: <Shield size={18} /> },
         { id: 'performance', title: t.sec_perf, icon: <Lightbulb size={18} /> },
         { id: 'security', title: t.sec_sec, icon: <Shield size={18} /> }
     ];
@@ -245,6 +260,33 @@ export default function Guide() {
                                 <FileText size={24} />
                                 <div>
                                     <strong>{t.box_up.split(':')[0]}:</strong> {t.box_up.split(':')[1]}
+                                </div>
+                            </div>
+                        </section>
+
+                        <hr style={{ border: 'none', borderTop: '1px solid rgba(255,255,255,0.05)', margin: '3rem 0' }} />
+
+                        {/* Admin Section */}
+                        <section id="admin" style={{ marginBottom: '4rem' }} onMouseEnter={() => setActiveSection('admin')}>
+                            <h3 style={{ fontSize: '1.75rem', margin: '0 0 1.5rem 0', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                                <Shield color="#f43f5e" /> {t.h_admin}
+                            </h3>
+                            <p style={{ color: '#a1a1aa', fontSize: '1.05rem', lineHeight: 1.7, marginBottom: '2rem' }}>
+                                {t.p_admin}
+                            </p>
+                            
+                            <div style={{ display: 'grid', gap: '1rem' }}>
+                                <div style={{ background: 'rgba(255,255,255,0.02)', padding: '1.5rem', borderRadius: '0.75rem', borderLeft: '4px solid #f43f5e' }}>
+                                    <h4 style={{ color: '#e4e4e7', margin: '0 0 0.5rem 0' }}>1. {t.li_admin_1.split(':')[0]}</h4>
+                                    <p style={{ margin: 0, color: '#a1a1aa' }}>{t.li_admin_1.split(':')[1]}</p>
+                                </div>
+                                <div style={{ background: 'rgba(255,255,255,0.02)', padding: '1.5rem', borderRadius: '0.75rem', borderLeft: '4px solid #f43f5e' }}>
+                                    <h4 style={{ color: '#e4e4e7', margin: '0 0 0.5rem 0' }}>2. {t.li_admin_2.split(':')[0]}</h4>
+                                    <p style={{ margin: 0, color: '#a1a1aa' }}>{t.li_admin_2.split(':')[1]}</p>
+                                </div>
+                                <div style={{ background: 'rgba(255,255,255,0.02)', padding: '1.5rem', borderRadius: '0.75rem', borderLeft: '4px solid #f43f5e' }}>
+                                    <h4 style={{ color: '#e4e4e7', margin: '0 0 0.5rem 0' }}>3. {t.li_admin_3.split(':')[0]}</h4>
+                                    <p style={{ margin: 0, color: '#a1a1aa' }}>{t.li_admin_3.split(':')[1]}</p>
                                 </div>
                             </div>
                         </section>

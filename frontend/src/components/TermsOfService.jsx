@@ -20,14 +20,16 @@ const content = {
         li3_2: "You are responsible for all documents and data uploaded to your Tenant Knowledge Base. You must not upload data that violates intellectual property rights, contains malicious code, or breaches regulatory compliance (e.g., unauthorized PHI).",
         li3_3: "Tenant Administrators must safeguard their API keys. Hanka AI is not liable for unauthorized access resulting from compromised credentials.",
         box2: "Strictly prohibited: Reverse-engineering the platform, attempting to access cross-tenant data, or using the Service to generate malicious, illegal, or harmful content.",
-        h4: "4. Availability and SLA",
-        p4: "We strive to ensure 99.9% uptime for the Service. However, the Service is highly dependent on third-party LLM providers (e.g., OpenAI, Google). Hanka AI is not liable for downtimes or degraded performance resulting directly from upstream provider outages.",
-        h5: "5. Intellectual Property",
-        p5: "Hanka AI retains all rights, title, and interest in and to the platform, including all underlying software, algorithms, and UI designs. You retain all rights and ownership to the data and documents you upload to the platform.",
-        h6: "6. Limitation of Liability",
-        p6: "To the maximum extent permitted by law, Hanka AI shall not be liable for any indirect, incidental, special, consequential, or punitive damages, including loss of profits, data, or goodwill, arising out of your use or inability to use the Service.",
-        h7: "7. Changes to Terms",
-        p7: "We reserve the right to modify these Terms at any time. Significant changes will be communicated to Tenant Administrators via email or through an in-app notification at least 30 days prior to taking effect."
+        h4: "4. Availability, SLA, and Fallbacks",
+        p4: "We strive to ensure 99.9% uptime for the Service. To guarantee enterprise reliability, Hanka AI implements automated LLM fallback mechanisms (e.g., routing traffic from Groq to OpenAI in case of upstream outages). We are not liable for outages caused by force majeure or total catastrophic upstream API failures.",
+        h5: "5. Confidentiality & Data Security",
+        p5: "Both parties agree to hold each other's proprietary information in strict confidence. Hanka AI employs AES-256 encryption at rest and TLS 1.3 in transit. We strictly utilize enterprise API tiers ensuring Zero Data Retention by our LLM sub-processors.",
+        h6: "6. Intellectual Property",
+        p6: "Hanka AI retains all rights to the platform software, logic, and UI. The Tenant retains 100% ownership and intellectual property rights over all documents, data, and knowledge bases uploaded to the platform.",
+        h7: "7. Limitation of Liability",
+        p7: "To the maximum extent permitted by law, Hanka AI shall not be liable for any indirect, incidental, special, consequential, or punitive damages arising out of your use or inability to use the Service.",
+        h8: "8. Termination & Data Deletion",
+        p8: "Upon termination of the agreement, Hanka AI guarantees the permanent cryptographic deletion of all Tenant data, including relational records and vector embeddings, within 30 days."
     },
     id: {
         back: "Kembali ke Beranda",
@@ -45,14 +47,16 @@ const content = {
         li3_2: "Anda bertanggung jawab atas semua dokumen dan data yang diunggah ke Basis Pengetahuan Tenant Anda. Anda tidak boleh mengunggah data yang melanggar hak kekayaan intelektual, mengandung kode berbahaya, atau melanggar kepatuhan peraturan (misalnya, PHI yang tidak sah).",
         li3_3: "Administrator Tenant harus menjaga kunci API mereka. Hanka AI tidak bertanggung jawab atas akses tidak sah yang diakibatkan oleh kredensial yang disusupi.",
         box2: "Sangat dilarang: Melakukan rekayasa balik pada platform, mencoba mengakses data lintas tenant, atau menggunakan Layanan untuk menghasilkan konten yang berbahaya, ilegal, atau merusak.",
-        h4: "4. Ketersediaan dan SLA",
-        p4: "Kami berusaha keras untuk memastikan waktu aktif 99,9% untuk Layanan. Namun, Layanan ini sangat bergantung pada penyedia LLM pihak ketiga (misalnya, OpenAI, Google). Hanka AI tidak bertanggung jawab atas waktu henti atau penurunan kinerja yang diakibatkan langsung oleh pemadaman penyedia hulu.",
-        h5: "5. Kekayaan Intelektual",
-        p5: "Hanka AI memiliki semua hak, kepemilikan, dan kepentingan di dalam dan pada platform, termasuk semua perangkat lunak yang mendasarinya, algoritma, dan desain UI. Anda memegang semua hak dan kepemilikan atas data dan dokumen yang Anda unggah ke platform.",
-        h6: "6. Batasan Tanggung Jawab",
-        p6: "Sejauh diizinkan oleh hukum, Hanka AI tidak bertanggung jawab atas kerusakan tidak langsung, insidental, khusus, konsekuensial, atau hukuman, termasuk hilangnya keuntungan, data, atau niat baik, yang timbul dari penggunaan atau ketidakmampuan Anda untuk menggunakan Layanan.",
-        h7: "7. Perubahan Ketentuan",
-        p7: "Kami berhak untuk mengubah Ketentuan ini kapan saja. Perubahan signifikan akan dikomunikasikan kepada Administrator Tenant melalui email atau melalui pemberitahuan dalam aplikasi setidaknya 30 hari sebelum berlaku."
+        h4: "4. Ketersediaan, SLA, dan Fallback",
+        p4: "Kami berusaha memastikan waktu aktif (uptime) 99,9% untuk Layanan. Untuk menjamin keandalan perusahaan, Hanka AI menerapkan mekanisme LLM fallback otomatis (misalnya, merutekan lalu lintas dari Groq ke OpenAI jika terjadi pemadaman penyedia). Kami tidak bertanggung jawab atas pemadaman yang disebabkan oleh force majeure atau kegagalan total API pihak ketiga.",
+        h5: "5. Kerahasiaan & Keamanan Data",
+        p5: "Kedua belah pihak setuju untuk menjaga kerahasiaan informasi hak milik satu sama lain secara ketat. Hanka AI menggunakan enkripsi AES-256 (saat data diam) dan TLS 1.3 (saat transit). Kami secara ketat menggunakan tingkat API Enterprise yang menjamin Nol Retensi Data (Zero Data Retention) oleh sub-prosesor LLM kami.",
+        h6: "6. Kekayaan Intelektual",
+        p6: "Hanka AI memiliki semua hak atas perangkat lunak, logika, dan UI platform. Tenant memegang 100% kepemilikan dan hak kekayaan intelektual atas semua dokumen, data, dan basis pengetahuan yang diunggah ke platform.",
+        h7: "7. Batasan Tanggung Jawab",
+        p7: "Sejauh diizinkan oleh hukum, Hanka AI tidak bertanggung jawab atas kerusakan tidak langsung, insidental, khusus, konsekuensial, atau hukuman yang timbul dari penggunaan atau ketidakmampuan Anda untuk menggunakan Layanan.",
+        h8: "8. Pengakhiran (Termination)",
+        p8: "Setelah pemutusan perjanjian, Hanka AI menjamin penghapusan kriptografis permanen atas seluruh data Tenant, termasuk catatan relasional dan embedding vektor, dalam waktu 30 hari."
     }
 }
 
@@ -122,6 +126,9 @@ export default function TermsOfService() {
                     
                     <h2>{t.h7}</h2>
                     <p>{t.p7}</p>
+
+                    <h2>{t.h8}</h2>
+                    <p>{t.p8}</p>
                 </div>
             </main>
 

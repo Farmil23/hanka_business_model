@@ -24,14 +24,17 @@ const content = {
         li3_2: "To provide Tenant Administrators with auditing and monitoring capabilities regarding their users' activities.",
         li3_3: "To ensure system security, prevent fraud, and troubleshoot technical issues.",
         box2: "Data uploaded to Hanka AI is cryptographically isolated per tenant using Qdrant vector spaces and strictly partitioned SQL databases.",
-        h4: "4. Data Isolation and AI Processing",
-        p4: "As an enterprise RAG provider, data segregation is our highest priority:",
-        li4_1: "Documents uploaded by Tenant A can never be queried, accessed, or inferred by Tenant B.",
-        li4_2: "Hanka AI utilizes frozen foundational models (via our LLM partners). We have binding agreements ensuring that data passed through their APIs is never retained for training purposes.",
-        h5: "5. Data Retention and Deletion",
-        p5: "We retain Tenant data only for as long as the Tenant maintains an active subscription or as required by law. Upon termination of a contract, or upon explicit request by a Tenant Administrator, all associated documents, vector embeddings, and chat logs are permanently destroyed from our active servers and backups within 30 days.",
-        h6: "6. Contact Us",
-        p6: "For questions regarding this Privacy Policy or to exercise your enterprise data rights, please contact our Data Protection Officer at privacy@hanka.ai."
+        h4: "4. Data Residency & Sub-processors",
+        p4: "We strictly select our infrastructure partners to ensure enterprise-grade security and localized data compliance:",
+        li4_1: "Relational Database (Sumobase): All relational data (users, chat logs, tenant metadata) is securely stored in Sumobase data centers located in Jakarta, Indonesia. This ensures strict data residency compliance for local enterprises.",
+        li4_2: "Vector Database (Qdrant): Document embeddings are stored on isolated AWS clusters managed by Qdrant with payload-level cryptographic isolation.",
+        li4_3: "LLM Providers (Groq & OpenAI): We use enterprise API endpoints. Our agreements guarantee that your data is NOT used to train their foundational models and is dropped immediately after processing.",
+        h5: "5. Security & Encryption",
+        p5: "All data transmitted to and from Hanka AI is encrypted in transit using TLS 1.3. Data at rest, including databases and file storage, is encrypted using industry-standard AES-256 encryption. We regularly conduct internal security audits to maintain ISO-level compliance standards.",
+        h6: "6. Data Retention and Deletion",
+        p6: "We retain Tenant data only for as long as the Tenant maintains an active subscription or as required by law. Upon termination of a contract, or upon explicit request by a Tenant Administrator, all associated documents, vector embeddings, and chat logs are permanently destroyed from our active servers and backups within 30 days.",
+        h7: "7. Contact Us",
+        p7: "For questions regarding this Privacy Policy, sub-processors, or to exercise your enterprise data rights, please contact our Data Protection Officer at privacy@hanka.ai."
     },
     id: {
         back: "Kembali ke Beranda",
@@ -53,14 +56,17 @@ const content = {
         li3_2: "Untuk memberi Administrator Tenant kemampuan audit dan pemantauan terkait aktivitas pengguna mereka.",
         li3_3: "Untuk memastikan keamanan sistem, mencegah penipuan, dan memecahkan masalah teknis.",
         box2: "Data yang diunggah ke Hanka AI diisolasi secara kriptografis per tenant menggunakan ruang vektor Qdrant dan basis data SQL yang dipartisi secara ketat.",
-        h4: "4. Isolasi Data dan Pemrosesan AI",
-        p4: "Sebagai penyedia RAG perusahaan, pemisahan data adalah prioritas tertinggi kami:",
-        li4_1: "Dokumen yang diunggah oleh Tenant A tidak akan pernah dapat dikueri, diakses, atau disimpulkan oleh Tenant B.",
-        li4_2: "Hanka AI menggunakan model dasar yang dibekukan (melalui mitra LLM kami). Kami memiliki perjanjian yang mengikat untuk memastikan bahwa data yang melewati API mereka tidak pernah disimpan untuk tujuan pelatihan.",
-        h5: "5. Retensi dan Penghapusan Data",
-        p5: "Kami menyimpan data Tenant hanya selama Tenant mempertahankan langganan aktif atau sebagaimana diwajibkan oleh hukum. Setelah penghentian kontrak, atau atas permintaan eksplisit oleh Administrator Tenant, semua dokumen, embedding vektor, dan log obrolan terkait akan dihancurkan secara permanen dari server aktif dan cadangan kami dalam waktu 30 hari.",
-        h6: "6. Hubungi Kami",
-        p6: "Untuk pertanyaan mengenai Kebijakan Privasi ini atau untuk menggunakan hak data perusahaan Anda, silakan hubungi Petugas Perlindungan Data kami di privacy@hanka.ai."
+        h4: "4. Lokasi Data & Sub-prosesor",
+        p4: "Kami memilih mitra infrastruktur secara ketat untuk memastikan keamanan tingkat perusahaan dan kepatuhan data lokal:",
+        li4_1: "Basis Data Relasional (Sumobase): Semua data relasional (pengguna, log obrolan, metadata tenant) disimpan dengan aman di pusat data Sumobase yang berlokasi di Jakarta, Indonesia. Ini memastikan kepatuhan residensi data (Data Residency) yang ketat untuk perusahaan lokal.",
+        li4_2: "Basis Data Vektor (Qdrant): Embedding dokumen disimpan pada kluster AWS terisolasi yang dikelola oleh Qdrant dengan isolasi kriptografis tingkat payload.",
+        li4_3: "Penyedia LLM (Groq & OpenAI): Kami menggunakan titik akhir API perusahaan. Perjanjian kami menjamin bahwa data Anda TIDAK digunakan untuk melatih model dasar mereka dan langsung dihapus setelah diproses.",
+        h5: "5. Keamanan & Enkripsi",
+        p5: "Semua data yang dikirim ke dan dari Hanka AI dienkripsi dalam perjalanan menggunakan TLS 1.3. Data yang diam (at rest), termasuk database dan penyimpanan file, dienkripsi menggunakan standar industri AES-256. Kami secara teratur melakukan audit keamanan internal untuk mempertahankan standar kepatuhan tingkat ISO.",
+        h6: "6. Retensi dan Penghapusan Data",
+        p6: "Kami menyimpan data Tenant hanya selama Tenant mempertahankan langganan aktif atau sebagaimana diwajibkan oleh hukum. Setelah penghentian kontrak, atau atas permintaan eksplisit oleh Administrator Tenant, semua dokumen, embedding vektor, dan log obrolan terkait akan dihancurkan secara permanen dari server aktif dan cadangan kami dalam waktu 30 hari.",
+        h7: "7. Hubungi Kami",
+        p7: "Untuk pertanyaan mengenai Kebijakan Privasi ini, sub-prosesor, atau untuk menggunakan hak privasi data perusahaan Anda, silakan hubungi Petugas Perlindungan Data kami di privacy@hanka.ai."
     }
 }
 
@@ -126,8 +132,9 @@ export default function PrivacyPolicy() {
                     <h2>{t.h4}</h2>
                     <p>{t.p4}</p>
                     <ul>
-                        <li><strong>Zero Cross-Contamination:</strong> {t.li4_1}</li>
-                        <li><strong>Zero Model Training:</strong> {t.li4_2}</li>
+                        <li><strong>Data Residency (Sumobase):</strong> {t.li4_1}</li>
+                        <li><strong>Vector Storage:</strong> {t.li4_2}</li>
+                        <li><strong>LLM APIs:</strong> {t.li4_3}</li>
                     </ul>
 
                     <h2>{t.h5}</h2>
@@ -135,6 +142,9 @@ export default function PrivacyPolicy() {
 
                     <h2>{t.h6}</h2>
                     <p>{t.p6}</p>
+
+                    <h2>{t.h7}</h2>
+                    <p>{t.p7}</p>
                 </div>
             </main>
 
