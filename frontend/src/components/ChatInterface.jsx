@@ -4,7 +4,67 @@ import remarkGfm from 'remark-gfm'
 import { Send, User, Server, LogOut, PanelLeftClose, PanelLeftOpen, Terminal, FileText, Download, MessageSquarePlus, Edit2, Check, X, MessageSquare, Menu, ChevronDown, ChevronUp, FolderOpen, MoreHorizontal, Copy, BookOpen, Scale, Loader2, Database, BrainCircuit, Search } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import OnboardingModal from './OnboardingModal'
+import ProductTour from './ProductTour'
+
+const StreamingMessage = ({ content = '', suggestedQuestions, onComplete, t, setInputValue, submitDirectQuery }) => {
+    const safeContent = content || '';
+    const [displayedContent, setDisplayedContent] = useState('');
+    const [currentIndex, setCurrentIndex] = useState(0);
+
+    useEffect(() => {
+        if (!safeContent) {
+            onComplete();
+            return;
+        }
+        
+        if (currentIndex < safeContent.length) {
+            const timeout = setTimeout(() => {
+                // stream 3 characters at a time for smooth but fast effect
+                const nextIndex = Math.min(currentIndex + 3, safeContent.length);
+                setDisplayedContent(safeContent.substring(0, nextIndex));
+                setCurrentIndex(nextIndex);
+            }, 10);
+            return () => clearTimeout(timeout);
+        } else if (currentIndex >= safeContent.length) {
+            onComplete();
+        }
+    }, [currentIndex, safeContent, onComplete]);
+
+    const isComplete = currentIndex >= safeContent.length;
+
+    return (
+        <div className="markdown-body" style={{ fontSize: '0.95rem', overflowX: 'auto' }}>
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                {displayedContent + (isComplete ? '' : ' ▍')}
+            </ReactMarkdown>
+            
+            {/* SUGGESTED QUESTIONS CHIPS (Only show when streaming is complete) */}
+            {isComplete && suggestedQuestions && suggestedQuestions.length > 0 && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginTop: '1.5rem', animation: 'fadeIn 0.5s ease' }}>
+                    <div style={{ fontSize: '0.75rem', color: '#a1a1aa', fontWeight: 600, letterSpacing: '0.5px' }}>{t('chat.suggested_questions')}</div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                        {suggestedQuestions.map((sq, i) => (
+                            <button 
+                                key={i}
+                                onClick={() => {
+                                    setInputValue(sq)
+                                    submitDirectQuery(sq)
+                                }}
+                                style={{
+                                    background: 'rgba(59, 130, 246, 0.1)', border: '1px solid rgba(59, 130, 246, 0.3)', color: '#60a5fa', borderRadius: '99px', padding: '0.5rem 1rem', fontSize: '0.85rem', cursor: 'pointer', transition: 'all 0.2s', textAlign: 'left'
+                                }}
+                                onMouseOver={e => { e.currentTarget.style.background = 'rgba(59, 130, 246, 0.2)'; e.currentTarget.style.borderColor = 'rgba(59, 130, 246, 0.5)' }}
+                                onMouseOut={e => { e.currentTarget.style.background = 'rgba(59, 130, 246, 0.1)'; e.currentTarget.style.borderColor = 'rgba(59, 130, 246, 0.3)' }}
+                            >
+                                {sq}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}
 
 export default function ChatInterface() {
   const [tenantId, setTenantId] = useState(() => localStorage.getItem('rag_tenant') || '')
@@ -31,6 +91,19 @@ export default function ChatInterface() {
   
   // Copy feedback state
   const [copiedId, setCopiedId] = useState(null)
+
+  // Approval Toast State
+  const [showApprovalToast, setShowApprovalToast] = useState(false)
+  const [approvalTime, setApprovalTime] = useState("")
+
+  useEffect(() => {
+    if (localStorage.getItem('rag_show_approved_toast') === 'true') {
+      setShowApprovalToast(true)
+      setApprovalTime(new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }))
+      localStorage.removeItem('rag_show_approved_toast')
+      setTimeout(() => setShowApprovalToast(false), 8000)
+    }
+  }, [])
 
   // Agentic Loading states
   const loadingSteps = [
@@ -226,7 +299,8 @@ export default function ChatInterface() {
         setMessages(prev => [...prev, { 
             role: 'assistant', 
             content: data.answer, 
-            suggested_questions: data.suggested_questions || [] 
+            suggested_questions: data.suggested_questions || [],
+            isNew: true
         }])
         if (messages.length <= 1) fetchThreads()
       } else throw new Error("API request failed")
@@ -258,7 +332,8 @@ export default function ChatInterface() {
         setMessages(prev => [...prev, { 
             role: 'assistant', 
             content: data.answer, 
-            suggested_questions: data.suggested_questions || [] 
+            suggested_questions: data.suggested_questions || [],
+            isNew: true
         }])
         if (messages.length <= 1) fetchThreads()
       } else throw new Error("API request failed")
@@ -281,7 +356,34 @@ export default function ChatInterface() {
   const hasMoreFiles = tenantFiles.length > 5
 
   return (
-    <div style={{ display: 'flex', width: '100%', height: '100vh', backgroundColor: '#09090b', color: '#fff', fontFamily: 'Inter, sans-serif', overflow: 'hidden' }}>
+    <div style={{ display: 'flex', width: '100%', height: '100vh', backgroundColor: '#09090b', color: '#fff', fontFamily: 'Inter, sans-serif', overflow: 'hidden', position: 'relative' }}>
+        <style>{`
+          @keyframes slideDown {
+            from { transform: translate(-50%, -100px); opacity: 0; }
+            to { transform: translate(-50%, 0); opacity: 1; }
+          }
+        `}</style>
+
+        {/* APPROVAL TOAST */}
+        {showApprovalToast && (
+            <div style={{
+                position: 'absolute', top: '2rem', left: '50%', transform: 'translateX(-50%)', zIndex: 1000,
+                background: 'rgba(16, 185, 129, 0.95)', backdropFilter: 'blur(10px)',
+                padding: '1rem 1.5rem', borderRadius: '0.75rem', color: '#fff',
+                boxShadow: '0 10px 25px -5px rgba(16, 185, 129, 0.3)',
+                display: 'flex', alignItems: 'center', gap: '1rem',
+                animation: 'slideDown 0.5s cubic-bezier(0.16, 1, 0.3, 1)'
+            }}>
+                <Check size={20} />
+                <div>
+                    <h4 style={{ margin: '0 0 0.15rem 0', fontSize: '0.95rem', fontWeight: 600 }}>Akses Diberikan!</h4>
+                    <p style={{ margin: 0, fontSize: '0.85rem', opacity: 0.9 }}>Akun Anda telah disetujui oleh Admin pada pukul {approvalTime}.</p>
+                </div>
+                <button onClick={() => setShowApprovalToast(false)} style={{ background: 'transparent', border: 'none', color: '#fff', cursor: 'pointer', marginLeft: '1rem', opacity: 0.7 }}>
+                    <X size={16} />
+                </button>
+            </div>
+        )}
         
         {/* PRIMARY SIDEBAR (Expandable Navigation) */}
         <div className="primary-sidebar" style={{ 
@@ -292,58 +394,75 @@ export default function ChatInterface() {
             flexDirection: 'column', 
             padding: '1rem 0', 
             background: 'rgba(24, 24, 27, 0.95)',
-            transition: 'width 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+            transition: 'width 0.3s cubic-bezier(0.4, 0, 0.2, 1), min-width 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
             overflow: 'hidden'
         }}>
             {/* Hamburger Toggle */}
-            <div style={{ display: 'flex', alignItems: 'center', padding: '0 1rem', marginBottom: '2rem', height: '28px', justifyContent: primaryExpanded ? 'space-between' : 'center' }}>
+            <div style={{ display: 'flex', alignItems: 'center', padding: '0 1.1rem', marginBottom: '2rem', height: '28px', justifyContent: 'flex-start', overflow: 'hidden' }}>
                 <button 
                     onClick={() => setPrimaryExpanded(!primaryExpanded)}
-                    style={{ background: 'transparent', border: 'none', color: '#a1a1aa', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                    style={{ background: 'transparent', border: 'none', color: '#a1a1aa', cursor: 'pointer', display: 'flex', alignItems: 'center', padding: 0, minWidth: '24px' }}
                 >
                     <Menu size={24} />
                 </button>
-                {primaryExpanded && <span style={{ color: '#3b82f6', fontWeight: 600, fontSize: '0.9rem' }}><Terminal size={20}/></span>}
+                <span style={{ marginLeft: '1rem', color: '#3b82f6', fontWeight: 600, fontSize: '0.9rem', opacity: primaryExpanded ? 1 : 0, transition: 'opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1)', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center' }}><Terminal size={20}/></span>
             </div>
             
             <button 
-                onClick={() => setActiveView('chat')}
+                onClick={() => {
+                    setActiveView('chat');
+                    if (window.innerWidth <= 768) {
+                        setPrimaryExpanded(false);
+                        setPrimaryVisible(false);
+                        setSidebarOpen(false);
+                    }
+                }}
                 style={{ 
                     background: activeView === 'chat' ? 'rgba(59, 130, 246, 0.2)' : 'transparent', 
                     border: 'none', 
                     color: activeView === 'chat' ? '#60a5fa' : '#a1a1aa', 
                     cursor: 'pointer', 
-                    margin: '0 0.5rem 0.5rem', padding: '0.5rem', borderRadius: '0.5rem',
+                    margin: '0 0.5rem 0.5rem', padding: '0.5rem 10px', borderRadius: '0.5rem',
                     display: 'flex', alignItems: 'center', gap: '1rem',
-                    transition: 'all 0.2s',
-                    justifyContent: primaryExpanded ? 'flex-start' : 'center'
+                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                    justifyContent: 'flex-start',
+                    overflow: 'hidden'
                 }}
                 title="Chat"
                 onMouseOver={e => { if(activeView !== 'chat') { e.currentTarget.style.color = '#fff'; e.currentTarget.style.background = 'rgba(255,255,255,0.05)' } }}
                 onMouseOut={e => { if(activeView !== 'chat') { e.currentTarget.style.color = '#a1a1aa'; e.currentTarget.style.background = 'transparent' } }}
             >
                 <MessageSquare size={24} style={{ minWidth: '24px' }} />
-                {primaryExpanded && <span style={{ whiteSpace: 'nowrap', fontWeight: 500 }}>Chat</span>}
+                <span style={{ whiteSpace: 'nowrap', fontWeight: 500, opacity: primaryExpanded ? 1 : 0, transition: 'opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1)' }}>Chat</span>
             </button>
             
             <button 
-                onClick={() => setActiveView('knowledge_base')}
+                onClick={() => {
+                    setActiveView('knowledge_base');
+                    if (window.innerWidth <= 768) {
+                        setPrimaryExpanded(false);
+                        setPrimaryVisible(false);
+                        setSidebarOpen(false);
+                    }
+                }}
+                className="tour-kb-tab"
                 style={{ 
                     background: activeView === 'knowledge_base' ? 'rgba(16, 185, 129, 0.2)' : 'transparent', 
                     border: 'none', 
                     color: activeView === 'knowledge_base' ? '#34d399' : '#a1a1aa', 
                     cursor: 'pointer', 
-                    margin: '0 0.5rem 1.5rem', padding: '0.5rem', borderRadius: '0.5rem',
+                    margin: '0 0.5rem 1.5rem', padding: '0.5rem 10px', borderRadius: '0.5rem',
                     display: 'flex', alignItems: 'center', gap: '1rem',
-                    transition: 'all 0.2s',
-                    justifyContent: primaryExpanded ? 'flex-start' : 'center'
+                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                    justifyContent: 'flex-start',
+                    overflow: 'hidden'
                 }}
                 title="Knowledge Base"
                 onMouseOver={e => { if(activeView !== 'knowledge_base') { e.currentTarget.style.color = '#fff'; e.currentTarget.style.background = 'rgba(255,255,255,0.05)' } }}
                 onMouseOut={e => { if(activeView !== 'knowledge_base') { e.currentTarget.style.color = '#a1a1aa'; e.currentTarget.style.background = 'transparent' } }}
             >
                 <FolderOpen size={24} style={{ minWidth: '24px' }} />
-                {primaryExpanded && <span style={{ whiteSpace: 'nowrap', fontWeight: 500 }}>Knowledge Base</span>}
+                <span style={{ whiteSpace: 'nowrap', fontWeight: 500, opacity: primaryExpanded ? 1 : 0, transition: 'opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1)' }}>Knowledge Base</span>
             </button>
             
             <div style={{ flex: 1 }}></div>
@@ -352,34 +471,36 @@ export default function ChatInterface() {
                 onClick={() => navigate('/guide')}
                 style={{ 
                     background: 'transparent', border: 'none', color: '#a1a1aa', cursor: 'pointer', 
-                    margin: '0 0.5rem 0.5rem', padding: '0.5rem', borderRadius: '0.5rem',
+                    margin: '0 0.5rem 0.5rem', padding: '0.5rem 10px', borderRadius: '0.5rem',
                     display: 'flex', alignItems: 'center', gap: '1rem',
-                    transition: 'all 0.2s',
-                    justifyContent: primaryExpanded ? 'flex-start' : 'center'
+                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                    justifyContent: 'flex-start',
+                    overflow: 'hidden'
                 }}
                 title={t('chat.btn_docs')}
                 onMouseOver={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.05)'; e.currentTarget.style.color = '#fff' }}
                 onMouseOut={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#a1a1aa' }}
             >
                 <BookOpen size={24} style={{ minWidth: '24px' }} />
-                {primaryExpanded && <span style={{ whiteSpace: 'nowrap', fontWeight: 500 }}>{t('chat.btn_docs')}</span>}
+                <span style={{ whiteSpace: 'nowrap', fontWeight: 500, opacity: primaryExpanded ? 1 : 0, transition: 'opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1)' }}>{t('chat.btn_docs')}</span>
             </button>
             
             <button 
                 onClick={handleLogout}
                 style={{ 
                     background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', 
-                    margin: '0 0.5rem', padding: '0.5rem', borderRadius: '0.5rem',
+                    margin: '0 0.5rem', padding: '0.5rem 10px', borderRadius: '0.5rem',
                     display: 'flex', alignItems: 'center', gap: '1rem',
-                    transition: 'all 0.2s',
-                    justifyContent: primaryExpanded ? 'flex-start' : 'center'
+                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                    justifyContent: 'flex-start',
+                    overflow: 'hidden'
                 }}
                 title={t('chat.btn_logout')}
                 onMouseOver={e => { e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)' }}
                 onMouseOut={e => { e.currentTarget.style.background = 'transparent' }}
             >
                 <LogOut size={24} style={{ minWidth: '24px' }} />
-                {primaryExpanded && <span style={{ whiteSpace: 'nowrap', fontWeight: 500 }}>{t('chat.btn_logout')}</span>}
+                <span style={{ whiteSpace: 'nowrap', fontWeight: 500, opacity: primaryExpanded ? 1 : 0, transition: 'opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1)' }}>{t('chat.btn_logout')}</span>
             </button>
         </div>
         
@@ -414,6 +535,7 @@ export default function ChatInterface() {
                             
                             {/* NEW CHAT BUTTON */}
                             <button 
+                                className="tour-new-chat"
                                 onClick={() => {
                                     handleNewChat()
                                     setActiveView('chat')
@@ -510,7 +632,13 @@ export default function ChatInterface() {
                                         ))}
                                         {hasMoreFiles && (
                                             <button 
-                                                onClick={() => setActiveView('knowledge_base')}
+                                                onClick={() => {
+                                                    setActiveView('knowledge_base');
+                                                    if (window.innerWidth <= 768) {
+                                                        setSidebarOpen(false);
+                                                        setPrimaryVisible(false);
+                                                    }
+                                                }}
                                                 style={{ 
                                                     marginTop: '0.5rem', width: '100%', padding: '0.5rem', 
                                                     background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', 
@@ -590,17 +718,17 @@ export default function ChatInterface() {
                         <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '1.5rem', paddingBottom: '2rem' }}>
                             {messages.length <= 1 && !isLoading && (
                                 <div style={{ textAlign: 'center', marginTop: '10vh', animation: 'fadeIn 0.5s ease' }}>
-                                    <div style={{ width: '64px', height: '64px', background: 'rgba(59, 130, 246, 0.1)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.5rem', border: '1px solid rgba(59, 130, 246, 0.2)' }}>
-                                        <Scale size={32} color="#3b82f6" />
+                                    <div style={{ width: '48px', height: '48px', background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(139, 92, 246, 0.15))', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.5rem', border: '1px solid rgba(255, 255, 255, 0.05)', boxShadow: '0 8px 32px rgba(0,0,0,0.2)' }}>
+                                        <Scale size={24} color="#818cf8" />
                                     </div>
-                                    <h2 className="chat-welcome-title" style={{ fontSize: '2.5rem', margin: '0 0 1rem 0', fontWeight: 300, letterSpacing: '-0.5px' }}>{t('chat.welcome_hanka')} <span style={{fontWeight: 700}}>Hanka</span></h2>
-                                    <p className="chat-welcome-subtitle" style={{ color: '#a1a1aa', fontSize: '1.1rem', maxWidth: '600px', margin: '0 auto 3rem', lineHeight: 1.6, padding: '0 1rem' }}>
-                                        {t('chat.welcome_subtitle')}
+                                    <h2 className="chat-welcome-title" style={{ fontSize: '2rem', margin: '0 0 0.5rem 0', fontWeight: 400, letterSpacing: '-0.02em', color: '#f4f4f5' }}>{t('chat.welcome_hanka')} <span style={{fontWeight: 600, background: 'linear-gradient(to right, #60a5fa, #a78bfa)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', color: 'transparent'}}>Hanka</span></h2>
+                                    <p className="chat-welcome-subtitle" style={{ color: '#71717a', fontSize: '0.95rem', maxWidth: '500px', margin: '0 auto 2.5rem', lineHeight: 1.5, padding: '0 1rem' }}>
+                                        Halo! Saya adalah asisten AI pintar yang siap membantu Anda mencari informasi, menganalisis dokumen perusahaan, dan menjawab berbagai pertanyaan operasional. Pilih salah satu saran di bawah atau ketik pertanyaan Anda sendiri!
                                     </p>
                                     
-                                    <div className="welcome-prompts-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1rem', maxWidth: '800px', margin: '0 auto' }}>
-                                        {['Summarize the latest document', 'What are our operational SOPs?', 'Find information about company policies', 'Help me draft an email based on recent data'].map((prompt, i) => (
-                                            <button key={i} onClick={() => { setInputValue(prompt); textareaRef.current?.focus() }} style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)', padding: '1rem', borderRadius: '0.75rem', color: '#e4e4e7', cursor: 'pointer', textAlign: 'left', transition: 'all 0.2s', fontSize: '0.9rem' }} onMouseOver={e=>e.currentTarget.style.background='rgba(255,255,255,0.08)'} onMouseOut={e=>e.currentTarget.style.background='rgba(255,255,255,0.03)'}>
+                                    <div className="welcome-prompts-grid" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', justifyContent: 'center', maxWidth: '650px', margin: '0 auto' }}>
+                                        {['Buatkan ringkasan dari dokumen perusahaan terbaru', 'Apa saja SOP operasional kita?', 'Jelaskan kebijakan cuti dan aturan kerja', 'Bantu saya menyusun email berdasarkan data'].map((prompt, i) => (
+                                            <button key={i} onClick={() => { setInputValue(prompt); textareaRef.current?.focus() }} style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.08)', padding: '0.6rem 1.25rem', borderRadius: '9999px', color: '#a1a1aa', cursor: 'pointer', textAlign: 'center', transition: 'all 0.3s ease', fontSize: '0.85rem' }} onMouseOver={e=>{e.currentTarget.style.borderColor='rgba(255,255,255,0.2)'; e.currentTarget.style.color='#e4e4e7'; e.currentTarget.style.background='rgba(255,255,255,0.02)'}} onMouseOut={e=>{e.currentTarget.style.borderColor='rgba(255,255,255,0.08)'; e.currentTarget.style.color='#a1a1aa'; e.currentTarget.style.background='transparent'}}>
                                                 {prompt}
                                             </button>
                                         ))}
@@ -629,57 +757,71 @@ export default function ChatInterface() {
                                     {msg.role === 'user' ? (
                                         <div style={{ fontSize: '0.95rem' }}>{msg.content}</div>
                                     ) : (
-                                        <div className="markdown-body" style={{ fontSize: '0.95rem', overflowX: 'auto' }}>
-                                            <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                                                {msg.content}
-                                            </ReactMarkdown>
-                                            
-                                            {/* SUGGESTED QUESTIONS CHIPS */}
-                                            {msg.suggested_questions && msg.suggested_questions.length > 0 && (
-                                                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginTop: '1.5rem' }}>
-                                                    <div style={{ fontSize: '0.75rem', color: '#a1a1aa', fontWeight: 600, letterSpacing: '0.5px' }}>{t('chat.suggested_questions')}</div>
-                                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-                                                        {msg.suggested_questions.map((sq, i) => (
-                                                            <button 
-                                                                key={i}
-                                                                onClick={() => {
-                                                                    setInputValue(sq)
-                                                                    // We need to trigger submit, but state update is async.
-                                                                    // A simple hack is to use a slightly delayed call or just rely on the user to press enter.
-                                                                    // For immediate submit, we can just call an async function directly with the query.
-                                                                    submitDirectQuery(sq)
-                                                                }}
-                                                                style={{
-                                                                    background: 'rgba(59, 130, 246, 0.1)',
-                                                                    border: '1px solid rgba(59, 130, 246, 0.3)',
-                                                                    color: '#60a5fa',
-                                                                    borderRadius: '99px',
-                                                                    padding: '0.5rem 1rem',
-                                                                    fontSize: '0.85rem',
-                                                                    cursor: 'pointer',
-                                                                    transition: 'all 0.2s',
-                                                                    textAlign: 'left'
-                                                                }}
-                                                                onMouseOver={e => { e.currentTarget.style.background = 'rgba(59, 130, 246, 0.2)'; e.currentTarget.style.borderColor = 'rgba(59, 130, 246, 0.5)' }}
-                                                                onMouseOut={e => { e.currentTarget.style.background = 'rgba(59, 130, 246, 0.1)'; e.currentTarget.style.borderColor = 'rgba(59, 130, 246, 0.3)' }}
-                                                            >
-                                                                {sq}
-                                                            </button>
-                                                        ))}
+                                        msg.isNew ? (
+                                            <StreamingMessage 
+                                                content={msg.content} 
+                                                suggestedQuestions={msg.suggested_questions}
+                                                t={t}
+                                                setInputValue={setInputValue}
+                                                submitDirectQuery={submitDirectQuery}
+                                                onComplete={() => {
+                                                    const newMsgs = [...messages];
+                                                    if(newMsgs[idx]) {
+                                                        newMsgs[idx].isNew = false;
+                                                        setMessages(newMsgs);
+                                                    }
+                                                }}
+                                            />
+                                        ) : (
+                                            <div className="markdown-body" style={{ fontSize: '0.95rem', overflowX: 'auto' }}>
+                                                <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                                                    {msg.content}
+                                                </ReactMarkdown>
+                                                
+                                                {/* SUGGESTED QUESTIONS CHIPS */}
+                                                {msg.suggested_questions && msg.suggested_questions.length > 0 && (
+                                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginTop: '1.5rem' }}>
+                                                        <div style={{ fontSize: '0.75rem', color: '#a1a1aa', fontWeight: 600, letterSpacing: '0.5px' }}>{t('chat.suggested_questions')}</div>
+                                                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                                                            {msg.suggested_questions.map((sq, i) => (
+                                                                <button 
+                                                                    key={i}
+                                                                    onClick={() => {
+                                                                        setInputValue(sq)
+                                                                        submitDirectQuery(sq)
+                                                                    }}
+                                                                    style={{
+                                                                        background: 'rgba(59, 130, 246, 0.1)',
+                                                                        border: '1px solid rgba(59, 130, 246, 0.3)',
+                                                                        color: '#60a5fa',
+                                                                        borderRadius: '99px',
+                                                                        padding: '0.5rem 1rem',
+                                                                        fontSize: '0.85rem',
+                                                                        cursor: 'pointer',
+                                                                        transition: 'all 0.2s',
+                                                                        textAlign: 'left'
+                                                                    }}
+                                                                    onMouseOver={e => { e.currentTarget.style.background = 'rgba(59, 130, 246, 0.2)'; e.currentTarget.style.borderColor = 'rgba(59, 130, 246, 0.5)' }}
+                                                                    onMouseOut={e => { e.currentTarget.style.background = 'rgba(59, 130, 246, 0.1)'; e.currentTarget.style.borderColor = 'rgba(59, 130, 246, 0.3)' }}
+                                                                >
+                                                                    {sq}
+                                                                </button>
+                                                            ))}
+                                                        </div>
                                                     </div>
-                                                </div>
-                                            )}
+                                                )}
 
-                                            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1rem', borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '0.5rem' }}>
-                                                <button onClick={() => handleCopy(msg.content, idx)} style={{ background: 'transparent', border: 'none', color: copiedId === idx ? '#10b981' : '#a1a1aa', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.75rem', padding: '0.25rem 0.5rem', borderRadius: '0.25rem', transition: 'all 0.2s' }} onMouseOver={e=>{if(copiedId !== idx) {e.currentTarget.style.background='rgba(255,255,255,0.05)'; e.currentTarget.style.color='#fff'}}} onMouseOut={e=>{if(copiedId !== idx) {e.currentTarget.style.background='transparent'; e.currentTarget.style.color='#a1a1aa'}}}>
-                                                    {copiedId === idx ? (
-                                                        <><Check size={12} /> Copied!</>
-                                                    ) : (
-                                                        <><Copy size={12} /> Copy</>
-                                                    )}
-                                                </button>
+                                                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1rem', borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '0.5rem' }}>
+                                                    <button onClick={() => handleCopy(msg.content, idx)} style={{ background: 'transparent', border: 'none', color: copiedId === idx ? '#10b981' : '#a1a1aa', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.75rem', padding: '0.25rem 0.5rem', borderRadius: '0.25rem', transition: 'all 0.2s' }} onMouseOver={e=>{if(copiedId !== idx) {e.currentTarget.style.background='rgba(255,255,255,0.05)'; e.currentTarget.style.color='#fff'}}} onMouseOut={e=>{if(copiedId !== idx) {e.currentTarget.style.background='transparent'; e.currentTarget.style.color='#a1a1aa'}}}>
+                                                        {copiedId === idx ? (
+                                                            <><Check size={12} /> Copied!</>
+                                                        ) : (
+                                                            <><Copy size={12} /> Copy</>
+                                                        )}
+                                                    </button>
+                                                </div>
                                             </div>
-                                        </div>
+                                        )
                                     )}
                                 </div>
                             </div>
@@ -724,7 +866,7 @@ export default function ChatInterface() {
                     <div className="chat-input-container" style={{ width: '100%', boxSizing: 'border-box', padding: '0 2rem 2rem 2rem' }}>
                         <form onSubmit={handleSubmit} style={{ width: '100%', maxWidth: '1200px', margin: '0 auto', position: 'relative', boxSizing: 'border-box' }}>
                             <textarea
-                                className="chat-input"
+                                className="chat-input tour-input"
                                 ref={textareaRef}
                                 value={inputValue}
                                 onChange={handleInput}
@@ -783,7 +925,7 @@ export default function ChatInterface() {
             </div>
         )}
 
-        <OnboardingModal tenantName={tenantId} />
+        <ProductTour isDemo={tenantId === 'demo_company'} />
 
         <style>{`
             /* Mobile responsiveness for Chat Interface */
