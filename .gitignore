@@ -50,3 +50,13 @@ db/
 *.swo
 .DS_Store
 Thumbs.db
+*.db
+*.db-shm
+*.db-wal
+*.txt
+test_*.py
+
+processed_data/
+uploads/
+conda/
+.logfire/
