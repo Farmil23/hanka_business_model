@@ -5,10 +5,12 @@ import { Scale, ShieldCheck, Database, BarChart3, ChevronRight, Globe, Lock, Wor
 import { PRICING_PLANS, formatIDR } from '../data/pricingPlans'
 import DummyCheckoutModal from './DummyCheckoutModal'
 import { useTheme } from '../context/ThemeContext'
+import { useToast } from '../context/ToastContext'
 import ThemeToggle from './ThemeToggle'
 
 export default function LandingPage() {
   const navigate = useNavigate()
+  const { showToast } = useToast()
   const [isDemoLoading, setIsDemoLoading] = useState(false)
   const [showPopup, setShowPopup] = useState(false)
   const [openFaq, setOpenFaq] = useState(null)
@@ -159,11 +161,11 @@ export default function LandingPage() {
         localStorage.removeItem('rag_has_seen_onboarding')
         navigate('/chat')
       } else {
-        alert(t('landing.alert_demo_not_ready') || 'Sistem demo sedang tidak tersedia.')
+        showToast(t('landing.alert_demo_not_ready') || 'Sistem demo sedang tidak tersedia.', 'error')
       }
     } catch (error) {
       console.error(error)
-      alert(t('landing.alert_error_server') || 'Terjadi kesalahan koneksi.')
+      showToast(t('landing.alert_error_server') || 'Terjadi kesalahan koneksi.', 'error')
     } finally {
       setIsDemoLoading(false)
     }

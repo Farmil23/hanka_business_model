@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Scale, Check, ArrowLeft, Sparkles } from 'lucide-react'
 import { useGoogleLogin } from '@react-oauth/google'
 import { useTheme } from '../context/ThemeContext'
+import { useToast } from '../context/ToastContext'
 import ThemeToggle from './ThemeToggle'
 
 export default function LoginRegister() {
@@ -20,11 +21,18 @@ export default function LoginRegister() {
   const [pendingPlan, setPendingPlan] = useState(null)
   
   const [showGoogleOnboarding, setShowGoogleOnboarding] = useState(false)
-  const [googleOnboardingStep, setGoogleOnboardingStep] = useState('select') 
+  const [googleOnboardingStep, setGoogleOnboardingStep] = useState('select')
+  const [showForgotPassword, setShowForgotPassword] = useState(false)
+  const [forgotStep, setForgotStep] = useState('request') // request | reset
+  const [resetCode, setResetCode] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [demoResetCode, setDemoResetCode] = useState('')
+  const [forgotSuccess, setForgotSuccess] = useState('')
   
   const navigate = useNavigate()
   const { t } = useTranslation()
   const { isLight, c } = useTheme()
+  const { showToast } = useToast()
 
   useEffect(() => {
     try {
@@ -88,19 +96,19 @@ export default function LoginRegister() {
              localStorage.setItem('rag_was_pending', 'true');
              navigate('/waiting-approval');
           } else {
-             setErrorMsg(errData.detail || "Akses akun Google Anda ditolak.");
+             setErrorMsg(errData.detail || t('login.err_google_rejected'));
           }
         } else {
           // User does not exist (401), show onboarding!
           setShowGoogleOnboarding(true);
         }
       } catch (err) {
-         setErrorMsg("Gagal memverifikasi akun Google.");
+         setErrorMsg(t('login.err_google_verify'));
       } finally {
          setIsLoading(false);
       }
     },
-    onError: () => setErrorMsg('Google Login dibatalkan atau gagal.')
+    onError: () => setErrorMsg(t('login.err_google_cancelled'))
   });
 
   const handleGoogleSubmit = async (e) => {
@@ -136,16 +144,16 @@ export default function LoginRegister() {
             navigate('/admin/tenant')
           } else {
             const loginErr = await loginRes.json();
-            setErrorMsg(loginErr.detail || "Auto-login gagal. Silakan coba login manual.");
+            setErrorMsg(loginErr.detail || t('login.err_auto_login'));
           }
         }
       } else {
         const errorData = await response.json()
-        setErrorMsg(errorData.detail || 'Terjadi kesalahan pada server.')
+        setErrorMsg(errorData.detail || t('login.err_server'))
       }
     } catch (error) {
       console.error(error)
-      setErrorMsg('Gagal terhubung ke server. Periksa koneksi internet Anda.')
+      setErrorMsg(t('login.err_connection'))
     } finally {
       setIsLoading(false)
     }
@@ -183,14 +191,14 @@ export default function LoginRegister() {
           localStorage.setItem('rag_was_pending', 'true');
           navigate('/waiting-approval');
         } else {
-          setErrorMsg(errorData.detail || 'Akses ditolak');
+          setErrorMsg(errorData.detail || t('login.err_access_denied'));
         }
       } else {
         const err = await response.json()
-        setErrorMsg(err.detail || 'Login failed')
+        setErrorMsg(err.detail || t('login.err_login_failed'))
       }
     } catch (err) {
-      setErrorMsg('Error connecting to server')
+      setErrorMsg(t('login.err_connection'))
     } finally {
       setIsLoading(false)
     }
@@ -245,15 +253,71 @@ export default function LoginRegister() {
           return
         }
 
-        alert(data.message || 'Registration successful!')
+        showToast(data.message || t('login.reg_success'), 'success')
         setIsLogin(true)
       } else {
         const err = await response.json()
         const errMsg = Array.isArray(err.detail) ? err.detail[0].msg : err.detail
-        setErrorMsg(errMsg || 'Registration failed')
+        setErrorMsg(errMsg || t('login.err_reg_failed'))
       }
     } catch (err) {
-      setErrorMsg('Error connecting to server')
+      setErrorMsg(t('login.err_connection'))
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const handleForgotRequest = async (e) => {
+    e.preventDefault()
+    setIsLoading(true)
+    setErrorMsg('')
+    setForgotSuccess('')
+    const apiBase = import.meta.env.VITE_API_URL || (window.location.hostname === 'localhost' ? 'http://localhost:8000' : window.location.origin)
+    try {
+      const res = await fetch(`${apiBase}/auth/forgot-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username })
+      })
+      const data = await res.json().catch(() => ({}))
+      if (res.ok) {
+        if (data.demo_reset_code) setDemoResetCode(data.demo_reset_code)
+        setForgotStep('reset')
+      } else {
+        setErrorMsg(data.detail || t('login.err_server'))
+      }
+    } catch {
+      setErrorMsg(t('login.err_connection'))
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const handleResetSubmit = async (e) => {
+    e.preventDefault()
+    setIsLoading(true)
+    setErrorMsg('')
+    const apiBase = import.meta.env.VITE_API_URL || (window.location.hostname === 'localhost' ? 'http://localhost:8000' : window.location.origin)
+    try {
+      const res = await fetch(`${apiBase}/auth/reset-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, reset_code: resetCode, new_password: newPassword })
+      })
+      const data = await res.json().catch(() => ({}))
+      if (res.ok) {
+        setForgotSuccess(t('login.reset_success'))
+        setShowForgotPassword(false)
+        setForgotStep('request')
+        setResetCode('')
+        setNewPassword('')
+        setDemoResetCode('')
+        setIsLogin(true)
+      } else {
+        setErrorMsg(data.detail || t('login.err_server'))
+      }
+    } catch {
+      setErrorMsg(t('login.err_connection'))
     } finally {
       setIsLoading(false)
     }
@@ -271,6 +335,93 @@ export default function LoginRegister() {
     transition: 'border 0.2s'
   }
 
+  if (showForgotPassword) {
+    return (
+      <div style={{ display: 'flex', minHeight: '100vh', fontFamily: "'Inter', sans-serif", background: isLight ? '#f1f5f9' : '#000', color: c.textMain, alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden', transition: 'background-color 0.25s, color 0.25s' }}>
+        <ThemeToggle compact style={{ position: 'fixed', top: '1.25rem', right: '1.5rem', zIndex: 50 }} />
+        <div style={{ position: 'relative', zIndex: 10, width: '100%', maxWidth: '440px', padding: '2rem', display: 'flex', flexDirection: 'column', background: isLight ? '#ffffff' : 'transparent', borderRadius: isLight ? '16px' : '0', border: isLight ? `1px solid ${c.border}` : 'none', boxShadow: isLight ? c.cardShadow : 'none' }}>
+          <button
+            type="button"
+            onClick={() => { setShowForgotPassword(false); setErrorMsg(''); setForgotStep('request'); setDemoResetCode(''); }}
+            style={{ background: 'none', border: 'none', color: c.textMuted, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem', padding: 0, marginBottom: '1.5rem', fontSize: '0.9rem' }}
+          >
+            <ArrowLeft size={16} /> {t('login.back_to_login')}
+          </button>
+
+          <h2 style={{ fontSize: '1.6rem', fontWeight: 600, color: c.textMain, margin: '0 0 0.5rem 0' }}>{t('login.forgot_title')}</h2>
+          <p style={{ color: c.textMuted, fontSize: '0.9rem', margin: '0 0 1.5rem 0', lineHeight: 1.5 }}>{t('login.forgot_desc')}</p>
+
+          {errorMsg && (
+            <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.25)', color: isLight ? '#dc2626' : '#fca5a5', padding: '0.85rem 1rem', borderRadius: '8px', fontSize: '0.88rem', marginBottom: '1rem' }}>
+              ⚠️ {errorMsg}
+            </div>
+          )}
+
+          {demoResetCode && forgotStep === 'reset' && (
+            <div style={{ background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)', color: isLight ? '#047857' : '#6ee7b7', padding: '0.85rem 1rem', borderRadius: '8px', fontSize: '0.88rem', marginBottom: '1rem' }}>
+              {t('login.demo_code_hint')} <strong style={{ letterSpacing: '2px' }}>{demoResetCode}</strong>
+            </div>
+          )}
+
+          {forgotStep === 'request' ? (
+            <form onSubmit={handleForgotRequest} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.85rem', color: c.textBody, marginBottom: '0.45rem' }}>{t('login.username_label')}</label>
+                <input
+                  type="text"
+                  value={username}
+                  onChange={e => setUsername(e.target.value)}
+                  required
+                  placeholder={t('login.username_input_placeholder')}
+                  style={{ width: '100%', padding: '0.85rem 1rem', borderRadius: '8px', background: c.bgInput, border: `1px solid ${c.borderStrong}`, color: c.textMain, outline: 'none', fontSize: '0.95rem' }}
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={isLoading}
+                style={{ padding: '0.85rem', borderRadius: '8px', background: isLight ? '#2563eb' : '#fff', color: isLight ? '#fff' : '#000', border: 'none', fontWeight: 600, fontSize: '0.95rem', cursor: isLoading ? 'wait' : 'pointer' }}
+              >
+                {isLoading ? t('login.btn_processing') : t('login.btn_send_code')}
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleResetSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.85rem', color: c.textBody, marginBottom: '0.45rem' }}>{t('login.reset_code_label')}</label>
+                <input
+                  type="text"
+                  value={resetCode}
+                  onChange={e => setResetCode(e.target.value)}
+                  required
+                  placeholder={t('login.reset_code_placeholder')}
+                  style={{ width: '100%', padding: '0.85rem 1rem', borderRadius: '8px', background: c.bgInput, border: `1px solid ${c.borderStrong}`, color: c.textMain, outline: 'none', fontSize: '0.95rem' }}
+                />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.85rem', color: c.textBody, marginBottom: '0.45rem' }}>{t('login.new_password_label')}</label>
+                <input
+                  type="password"
+                  value={newPassword}
+                  onChange={e => setNewPassword(e.target.value)}
+                  required
+                  placeholder={t('login.password_input_placeholder')}
+                  style={{ width: '100%', padding: '0.85rem 1rem', borderRadius: '8px', background: c.bgInput, border: `1px solid ${c.borderStrong}`, color: c.textMain, outline: 'none', fontSize: '0.95rem' }}
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={isLoading}
+                style={{ padding: '0.85rem', borderRadius: '8px', background: '#2563eb', color: '#fff', border: 'none', fontWeight: 600, fontSize: '0.95rem', cursor: isLoading ? 'wait' : 'pointer' }}
+              >
+                {isLoading ? t('login.btn_processing') : t('login.btn_reset_password')}
+              </button>
+            </form>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   if (showGoogleOnboarding) {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', background: c.bgAdmin, color: c.textMain, fontFamily: 'Inter, sans-serif', position: 'relative' }}>
@@ -278,15 +429,15 @@ export default function LoginRegister() {
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', padding: '2rem', justifyContent: 'center', alignItems: 'center' }}>
           <header style={{ width: '100%', maxWidth: '400px', marginBottom: '2rem' }}>
             <button onClick={() => setShowGoogleOnboarding(false)} style={{ background: 'transparent', border: 'none', color: c.textMuted, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.9rem', transition: 'color 0.2s', padding: 0 }}>
-              <ArrowLeft size={16} /> Batal / Kembali Login
+              <ArrowLeft size={16} /> {t('login.google_back_login')}
             </button>
           </header>
           <main style={{ maxWidth: '400px', width: '100%', animation: 'fadeIn 0.3s ease-out' }}>
             <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
               <Scale size={48} color="#3b82f6" style={{ marginBottom: '1rem' }} />
-              <h1 style={{ fontSize: '1.75rem', fontWeight: 600, color: c.textMain, marginBottom: '0.5rem' }}>Selamat Datang!</h1>
+              <h1 style={{ fontSize: '1.75rem', fontWeight: 600, color: c.textMain, marginBottom: '0.5rem' }}>{t('login.google_welcome')}</h1>
               <p style={{ color: c.textMuted, fontSize: '0.95rem', lineHeight: 1.6 }}>
-                Akun Google Anda berhasil diautentikasi. Karena ini pertama kalinya Anda masuk, silakan pilih ruang kerja (workspace) perusahaan Anda.
+                {t('login.google_desc')}
               </p>
             </div>
             {googleOnboardingStep === 'select' && (
@@ -295,21 +446,27 @@ export default function LoginRegister() {
                   onClick={() => { setGoogleOnboardingStep('join'); setIsNewTenant(false); }}
                   style={{ background: c.bgCard, border: `1px solid ${c.border}`, padding: '1.5rem', borderRadius: '12px', color: c.textMain, cursor: 'pointer', textAlign: 'left', transition: 'all 0.2s' }}
                 >
-                  <h3 style={{ margin: '0 0 0.5rem 0', fontSize: '1.1rem' }}>Gabung Perusahaan</h3>
-                  <p style={{ margin: 0, color: c.textMuted, fontSize: '0.85rem' }}>Saya memiliki ID Perusahaan (Tenant ID) dari Administrator saya.</p>
+                  <h3 style={{ margin: '0 0 0.5rem 0', fontSize: '1.1rem' }}>{t('login.google_join_title')}</h3>
+                  <p style={{ margin: 0, color: c.textMuted, fontSize: '0.85rem' }}>{t('login.google_join_desc')}</p>
                 </button>
                 <button 
                   onClick={() => { setGoogleOnboardingStep('create'); setIsNewTenant(true); }}
                   style={{ background: c.accentSoftBg, border: '1px solid rgba(59,130,246,0.3)', padding: '1.5rem', borderRadius: '12px', color: c.textMain, cursor: 'pointer', textAlign: 'left', transition: 'all 0.2s' }}
                 >
-                  <h3 style={{ margin: '0 0 0.5rem 0', fontSize: '1.1rem', color: c.accentText }}>Buat Perusahaan Baru</h3>
-                  <p style={{ margin: 0, color: c.textMuted, fontSize: '0.85rem' }}>Saya adalah Administrator dan ingin membuat ruang kerja baru.</p>
+                  <h3 style={{ margin: '0 0 0.5rem 0', fontSize: '1.1rem', color: c.accentText }}>{t('login.google_create_title')}</h3>
+                  <p style={{ margin: 0, color: c.textMuted, fontSize: '0.85rem' }}>{t('login.google_create_desc')}</p>
                 </button>
               </div>
             )}
             {(googleOnboardingStep === 'join' || googleOnboardingStep === 'create') && (
               <form onSubmit={handleGoogleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', animation: 'fadeIn 0.3s ease-out' }}>
-                {errorMsg && (
+                {forgotSuccess && (
+            <div style={{ background: 'rgba(16, 185, 129, 0.12)', border: '1px solid rgba(16, 185, 129, 0.3)', color: isLight ? '#047857' : '#6ee7b7', padding: '0.85rem 1rem', borderRadius: '8px', fontSize: '0.85rem' }}>
+              ✅ {forgotSuccess}
+            </div>
+          )}
+
+          {errorMsg && (
                   <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)', color: '#ef4444', padding: '1rem', borderRadius: '8px', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     ⚠️ {errorMsg}
                   </div>
@@ -320,13 +477,13 @@ export default function LoginRegister() {
                 </div>
                 {googleOnboardingStep === 'create' && (
                   <div>
-                    <label style={{ display: 'block', fontSize: '0.85rem', color: c.textMuted, marginBottom: '0.5rem' }}>Nama Tampilan Perusahaan</label>
-                    <input type="text" value={tenantName} onChange={e => setTenantName(e.target.value)} required placeholder="Misal: Apple Inc." style={{ width: '100%', padding: '0.85rem', borderRadius: '4px', background: c.bgInputSolid, border: `1px solid ${c.borderStrong}`, color: c.textMain, fontSize: '0.95rem' }} />
+                    <label style={{ display: 'block', fontSize: '0.85rem', color: c.textMuted, marginBottom: '0.5rem' }}>{t('login.google_display_name')}</label>
+                    <input type="text" value={tenantName} onChange={e => setTenantName(e.target.value)} required placeholder={t('login.google_display_placeholder')} style={{ width: '100%', padding: '0.85rem', borderRadius: '4px', background: c.bgInputSolid, border: `1px solid ${c.borderStrong}`, color: c.textMain, fontSize: '0.95rem' }} />
                   </div>
                 )}
                 <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>
-                  <button type="button" onClick={() => setGoogleOnboardingStep('select')} style={{ flex: 1, background: 'transparent', border: `1px solid ${c.borderStrong}`, color: c.textMain, padding: '0.85rem', borderRadius: '4px', cursor: 'pointer' }}>Kembali</button>
-                  <button type="submit" disabled={isLoading} style={{ flex: 2, background: '#3b82f6', border: 'none', color: '#fff', padding: '0.85rem', borderRadius: '4px', cursor: isLoading ? 'wait' : 'pointer', fontWeight: 600 }}>{isLoading ? 'Memproses...' : 'Selesai & Masuk'}</button>
+                  <button type="button" onClick={() => setGoogleOnboardingStep('select')} style={{ flex: 1, background: 'transparent', border: `1px solid ${c.borderStrong}`, color: c.textMain, padding: '0.85rem', borderRadius: '4px', cursor: 'pointer' }}>{t('login.google_btn_back')}</button>
+                  <button type="submit" disabled={isLoading} style={{ flex: 2, background: '#3b82f6', border: 'none', color: '#fff', padding: '0.85rem', borderRadius: '4px', cursor: isLoading ? 'wait' : 'pointer', fontWeight: 600 }}>{isLoading ? t('login.btn_processing') : t('login.google_btn_finish')}</button>
                 </div>
               </form>
             )}
@@ -348,26 +505,26 @@ export default function LoginRegister() {
           
           <div style={{ position: 'relative', zIndex: 10, marginTop: 'auto', marginBottom: 'auto' }}>
             <h2 style={{ fontSize: '1.8rem', fontWeight: 300, marginBottom: '3rem', lineHeight: 1.4 }}>
-              Unlock the power of <span style={{ fontWeight: 600 }}>Enterprise AI</span><br/>
-              with absolute privacy.
+              {t('login.google_hero_title_1')} <span style={{ fontWeight: 600 }}>{t('login.google_hero_title_2')}</span><br/>
+              {t('login.google_hero_title_3')}
             </h2>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
               <div style={{ display: 'flex', gap: '1rem' }}>
                 <Check size={20} color="#38bdf8" style={{ marginTop: '0.2rem', flexShrink: 0 }} />
                 <div>
-                  <h3 style={{ fontSize: '1.05rem', fontWeight: 600, marginBottom: '0.35rem' }}>Absolute Data Isolation</h3>
+                  <h3 style={{ fontSize: '1.05rem', fontWeight: 600, marginBottom: '0.35rem' }}>{t('login.google_feat_1_title')}</h3>
                   <p style={{ fontSize: '0.85rem', color: '#cbd5e1', lineHeight: 1.5, maxWidth: '90%' }}>
-                    Multi-tenant Qdrant collections ensure your proprietary data never leaks across organizational boundaries.
+                    {t('login.google_feat_1_desc')}
                   </p>
                 </div>
               </div>
               <div style={{ display: 'flex', gap: '1rem' }}>
                 <Check size={20} color="#38bdf8" style={{ marginTop: '0.2rem', flexShrink: 0 }} />
                 <div>
-                  <h3 style={{ fontSize: '1.05rem', fontWeight: 600, marginBottom: '0.35rem' }}>Semantic Caching</h3>
+                  <h3 style={{ fontSize: '1.05rem', fontWeight: 600, marginBottom: '0.35rem' }}>{t('login.google_feat_2_title')}</h3>
                   <p style={{ fontSize: '0.85rem', color: '#cbd5e1', lineHeight: 1.5, maxWidth: '90%' }}>
-                    Reduces API costs and query latency by caching similar responses across your tenant's workspace.
+                    {t('login.google_feat_2_desc')}
                   </p>
                 </div>
               </div>
@@ -380,6 +537,19 @@ export default function LoginRegister() {
 
   return (
     <div style={{ display: 'flex', minHeight: '100vh', fontFamily: "'Inter', sans-serif", background: isLight ? '#f1f5f9' : '#000', color: c.textMain, alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden', transition: 'background-color 0.25s, color 0.25s' }}>
+      <Link
+        to="/"
+        style={{
+          position: 'fixed', top: '1.25rem', left: '1.5rem', zIndex: 50,
+          display: 'inline-flex', alignItems: 'center', gap: '0.45rem',
+          padding: '0.45rem 0.85rem', borderRadius: '99px',
+          background: c.bgSubtle, border: `1px solid ${c.border}`,
+          color: c.textBody, textDecoration: 'none', fontSize: '0.82rem', fontWeight: 500,
+          transition: 'all 0.2s'
+        }}
+      >
+        <ArrowLeft size={15} /> {t('legal.btn_back')}
+      </Link>
       <ThemeToggle compact style={{ position: 'fixed', top: '1.25rem', right: '1.5rem', zIndex: 50 }} />
       {/* Background Gradient Mesh */}
       <div style={{ position: 'absolute', top: '-20%', left: '-10%', width: '50%', height: '50%', background: isLight ? 'radial-gradient(circle, rgba(37,99,235,0.08) 0%, rgba(255,255,255,0) 70%)' : 'radial-gradient(circle, rgba(255,255,255,0.05) 0%, rgba(0,0,0,0) 70%)', zIndex: 0 }}></div>
@@ -393,16 +563,16 @@ export default function LoginRegister() {
         </Link>
 
         <h2 style={{ fontSize: '1.75rem', fontWeight: 600, color: c.textMain, textAlign: 'center', margin: '0 0 0.5rem 0', letterSpacing: '-0.02em' }}>
-          {isLogin ? 'Log in to Hanka' : 'Create an account'}
+          {isLogin ? t('login.title_login') : t('login.title_register')}
         </h2>
         
         <div style={{ fontSize: '0.95rem', color: c.textMuted, textAlign: 'center', marginBottom: '2rem' }}>
-          {isLogin ? "Don't have an account? " : "Already have an account? "}
+          {isLogin ? t('login.no_account') : t('login.have_account')}
           <button 
             onClick={() => setIsLogin(!isLogin)}
             style={{ background: 'none', border: 'none', color: c.accentText, fontWeight: 600, cursor: 'pointer', padding: 0 }}
           >
-            {isLogin ? 'Sign up' : 'Log in'}.
+            {isLogin ? t('login.sign_up') : t('login.log_in')}.
           </button>
         </div>
 
@@ -426,7 +596,7 @@ export default function LoginRegister() {
 
         <div style={{ display: 'flex', alignItems: 'center', width: '100%', marginBottom: '1.5rem' }}>
           <hr style={{ flex: 1, border: 'none', borderTop: `1px solid ${c.border}` }} />
-          <span style={{ padding: '0 1rem', color: c.textMuted, fontSize: '0.85rem' }}>or</span>
+          <span style={{ padding: '0 1rem', color: c.textMuted, fontSize: '0.85rem' }}>{t('login.or')}</span>
           <hr style={{ flex: 1, border: 'none', borderTop: `1px solid ${c.border}` }} />
         </div>
 
@@ -435,7 +605,13 @@ export default function LoginRegister() {
           {pendingPlan && !isLogin && (
             <div style={{ background: 'rgba(16, 185, 129, 0.12)', border: '1px solid rgba(16, 185, 129, 0.3)', color: isLight ? '#047857' : '#6ee7b7', padding: '0.85rem 1rem', borderRadius: '8px', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
               <Sparkles size={16} style={{ flexShrink: 0 }} />
-              <span>Paket <strong>{pendingPlan.plan_name}</strong> ({pendingPlan.invoice_id}) siap diaktifkan. Lengkapi akun workspace Anda di bawah.</span>
+              <span>{t('login.pending_plan_prefix')} <strong>{pendingPlan.plan_name}</strong> ({pendingPlan.invoice_id}) {t('login.pending_plan_suffix')}</span>
+            </div>
+          )}
+
+          {forgotSuccess && (
+            <div style={{ background: 'rgba(16, 185, 129, 0.12)', border: '1px solid rgba(16, 185, 129, 0.3)', color: isLight ? '#047857' : '#6ee7b7', padding: '0.85rem 1rem', borderRadius: '8px', fontSize: '0.85rem' }}>
+              ✅ {forgotSuccess}
             </div>
           )}
 
@@ -447,19 +623,19 @@ export default function LoginRegister() {
 
           {!isLogin && (
             <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem', background: c.bgSubtle, padding: '0.25rem', borderRadius: '8px', border: `1px solid ${c.border}` }}>
-              <button type="button" onClick={() => setIsNewTenant(true)} style={{flex:1, padding: '0.5rem', background: isNewTenant ? (isLight ? '#2563eb' : 'rgba(255,255,255,0.1)') : 'transparent', color: isNewTenant ? '#fff' : c.textMuted, border: 'none', borderRadius: '6px', fontSize: '0.85rem', cursor: 'pointer', transition: 'all 0.2s', fontWeight: isNewTenant ? 600 : 400}}>Create Workspace</button>
-              <button type="button" onClick={() => setIsNewTenant(false)} style={{flex:1, padding: '0.5rem', background: !isNewTenant ? (isLight ? '#2563eb' : 'rgba(255,255,255,0.1)') : 'transparent', color: !isNewTenant ? '#fff' : c.textMuted, border: 'none', borderRadius: '6px', fontSize: '0.85rem', cursor: 'pointer', transition: 'all 0.2s', fontWeight: !isNewTenant ? 600 : 400}}>Join Workspace</button>
+              <button type="button" onClick={() => setIsNewTenant(true)} style={{flex:1, padding: '0.5rem', background: isNewTenant ? (isLight ? '#2563eb' : 'rgba(255,255,255,0.1)') : 'transparent', color: isNewTenant ? '#fff' : c.textMuted, border: 'none', borderRadius: '6px', fontSize: '0.85rem', cursor: 'pointer', transition: 'all 0.2s', fontWeight: isNewTenant ? 600 : 400}}>{t('login.btn_create_ws')}</button>
+              <button type="button" onClick={() => setIsNewTenant(false)} style={{flex:1, padding: '0.5rem', background: !isNewTenant ? (isLight ? '#2563eb' : 'rgba(255,255,255,0.1)') : 'transparent', color: !isNewTenant ? '#fff' : c.textMuted, border: 'none', borderRadius: '6px', fontSize: '0.85rem', cursor: 'pointer', transition: 'all 0.2s', fontWeight: !isNewTenant ? 600 : 400}}>{t('login.btn_join_ws')}</button>
             </div>
           )}
 
           <div>
-            <label style={{ display: 'block', fontSize: '0.85rem', color: c.textBody, marginBottom: '0.5rem' }}>Username</label>
+            <label style={{ display: 'block', fontSize: '0.85rem', color: c.textBody, marginBottom: '0.5rem' }}>{t('login.username_label')}</label>
             <input 
               type="text" 
               value={username} 
               onChange={e => setUsername(e.target.value)}
               required
-              placeholder="Enter your username"
+              placeholder={t('login.username_input_placeholder')}
               style={{ width: '100%', padding: '0.85rem 1rem', borderRadius: '8px', background: c.bgInput, border: `1px solid ${c.borderStrong}`, color: c.textMain, outline: 'none', fontSize: '0.95rem', transition: 'border 0.2s' }} 
             />
           </div>
@@ -467,43 +643,43 @@ export default function LoginRegister() {
           {!isLogin && (
             <>
               <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', color: c.textBody, marginBottom: '0.5rem' }}>Email Address</label>
+                <label style={{ display: 'block', fontSize: '0.85rem', color: c.textBody, marginBottom: '0.5rem' }}>{t('login.email_label')}</label>
                 <input 
                   type="email" 
                   value={email} 
                   onChange={e => setEmail(e.target.value)}
                   required
-                  placeholder="alan.turing@example.com"
+                  placeholder={t('login.email_input_placeholder')}
                   style={{ width: '100%', padding: '0.85rem 1rem', borderRadius: '8px', background: c.bgInput, border: `1px solid ${c.borderStrong}`, color: c.textMain, outline: 'none', fontSize: '0.95rem', transition: 'border 0.2s' }} 
                 />
               </div>
 
               {isNewTenant ? (
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.85rem', color: c.textBody, marginBottom: '0.5rem' }}>Workspace / Company Name</label>
+                  <label style={{ display: 'block', fontSize: '0.85rem', color: c.textBody, marginBottom: '0.5rem' }}>{t('login.workspace_name_label')}</label>
                   <input 
                     type="text" 
                     value={tenantName} 
                     onChange={e => setTenantName(e.target.value)}
                     required={isNewTenant}
-                    placeholder="e.g. Klinik Sehat Nusantara"
+                    placeholder={t('login.workspace_name_placeholder')}
                     style={{ width: '100%', padding: '0.85rem 1rem', borderRadius: '8px', background: c.bgInput, border: `1px solid ${c.borderStrong}`, color: c.textMain, outline: 'none', fontSize: '0.95rem', transition: 'border 0.2s' }} 
                   />
                   {tenantName.trim() && (
                     <div style={{ fontSize: '0.76rem', color: c.accentText, marginTop: '0.4rem' }}>
-                      Workspace ID: <code>{pendingPlan?.tenant_id || tenantName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')}</code>
+                      {t('login.workspace_id_label')}: <code>{pendingPlan?.tenant_id || tenantName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')}</code>
                     </div>
                   )}
                 </div>
               ) : (
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.85rem', color: c.textBody, marginBottom: '0.5rem' }}>Workspace ID</label>
+                  <label style={{ display: 'block', fontSize: '0.85rem', color: c.textBody, marginBottom: '0.5rem' }}>{t('login.workspace_id_label')}</label>
                   <input 
                     type="text" 
                     value={providedTenantId} 
                     onChange={e => setProvidedTenantId(e.target.value)}
                     required={!isNewTenant}
-                    placeholder="e.g. apple_inc"
+                    placeholder={t('login.workspace_id_placeholder')}
                     style={{ width: '100%', padding: '0.85rem 1rem', borderRadius: '8px', background: c.bgInput, border: `1px solid ${c.borderStrong}`, color: c.textMain, outline: 'none', fontSize: '0.95rem', transition: 'border 0.2s' }} 
                   />
                 </div>
@@ -512,15 +688,24 @@ export default function LoginRegister() {
           )}
 
           <div>
-            <label style={{ display: 'block', fontSize: '0.85rem', color: c.textBody, marginBottom: '0.5rem' }}>
-              Password
-            </label>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+              <label style={{ fontSize: '0.85rem', color: c.textBody }}>{t('login.password_label')}</label>
+              {isLogin && (
+                <button
+                  type="button"
+                  onClick={() => { setShowForgotPassword(true); setErrorMsg(''); setForgotSuccess(''); }}
+                  style={{ background: 'none', border: 'none', color: c.accentText, fontSize: '0.8rem', cursor: 'pointer', padding: 0, fontWeight: 500 }}
+                >
+                  {t('login.forgot_link')}
+                </button>
+              )}
+            </div>
             <input 
               type="password" 
               value={password} 
               onChange={e => setPassword(e.target.value)}
               required
-              placeholder="Enter your password"
+              placeholder={t('login.password_input_placeholder')}
               style={{ width: '100%', padding: '0.85rem 1rem', borderRadius: '8px', background: c.bgInput, border: `1px solid ${c.borderStrong}`, color: c.textMain, outline: 'none', fontSize: '0.95rem', transition: 'border 0.2s' }} 
             />
           </div>
@@ -536,13 +721,13 @@ export default function LoginRegister() {
               transition: 'background 0.2s', opacity: isLoading ? 0.7 : 1
             }}
           >
-            {isLoading ? 'Processing...' : (isLogin ? 'Log In' : 'Sign Up')}
+            {isLoading ? t('login.btn_processing') : (isLogin ? t('login.btn_login_submit') : t('login.btn_signup_submit'))}
           </button>
 
         </form>
 
         <div style={{ marginTop: '2.5rem', textAlign: 'center', fontSize: '0.8rem', color: c.textMuted, lineHeight: 1.6 }}>
-          By signing in, you agree to our <Link to="/terms" style={{color: c.textBody, textDecoration: 'underline'}}>Terms</Link> and <Link to="/privacy" style={{color: c.textBody, textDecoration: 'underline'}}>Privacy Policy</Link>.
+          {t('login.terms_prefix')} <Link to="/terms" style={{color: c.textBody, textDecoration: 'underline'}}>{t('login.terms_link')}</Link> {t('login.terms_mid')} <Link to="/privacy" style={{color: c.textBody, textDecoration: 'underline'}}>{t('login.privacy_link')}</Link>.
         </div>
         
       </div>

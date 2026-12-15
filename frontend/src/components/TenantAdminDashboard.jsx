@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { 
-    LogOut, Users, MessageSquare, CheckCircle, XCircle, 
+    LogOut, Users, User, MessageSquare, CheckCircle, XCircle, Trash2,
     FileText, Upload, Download, LayoutDashboard, Activity, 
     Settings, ShieldCheck, Menu, Search, Clock, Database, ChevronRight, Filter, ChevronDown, Scale, CreditCard, Copy, Check, Sparkles
 } from 'lucide-react'
@@ -12,11 +12,16 @@ import remarkGfm from 'remark-gfm'
 import { PRICING_PLANS, formatIDR } from '../data/pricingPlans'
 import DummyCheckoutModal from './DummyCheckoutModal'
 import { useTheme } from '../context/ThemeContext'
+import { useToast } from '../context/ToastContext'
 import ThemeToggle from './ThemeToggle'
+import ProfileModal from './ProfileModal'
 
 export default function TenantAdminDashboard() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const lang = i18n.language?.startsWith('en') ? 'en' : 'id'
+  const dateLocale = lang === 'en' ? 'en-US' : 'id-ID'
   const { isLight, c } = useTheme()
+  const { showToast, confirmDialog } = useToast()
   const greenText = isLight ? '#059669' : '#34d399'
   const purpleText = isLight ? '#7c3aed' : '#c084fc'
   const amberText = isLight ? '#d97706' : '#f59e0b'
@@ -44,6 +49,7 @@ export default function TenantAdminDashboard() {
   const [upgradeCycle, setUpgradeCycle] = useState('monthly')
   const [copiedId, setCopiedId] = useState(false)
   const [copiedKey, setCopiedKey] = useState(false)
+  const [profileOpen, setProfileOpen] = useState(false)
   
   // Real data processing for charts
   const processChartData = () => {
@@ -128,7 +134,7 @@ export default function TenantAdminDashboard() {
         fetchData()
       } else {
         const err = await response.json().catch(() => ({}))
-        alert(err.detail || 'Gagal mengubah status user')
+        showToast(err.detail || 'Gagal mengubah status user', 'error')
       }
     } catch (err) { console.error(err) }
   }
@@ -172,12 +178,12 @@ export default function TenantAdminDashboard() {
             body: formData
         })
         if (response.ok) {
-            alert(t("tenantAdmin.alert_upload_success"))
+            showToast(t("tenantAdmin.alert_upload_success"), 'success')
             setUploadFile(null)
             fetchData() 
         } else {
             const err = await response.json().catch(() => ({}))
-            alert(err.detail || t("tenantAdmin.alert_upload_failed"))
+            showToast(err.detail || t("tenantAdmin.alert_upload_failed"), 'error')
         }
       } catch (error) { console.error(error) } 
       finally { setUploading(false) }
@@ -198,8 +204,36 @@ export default function TenantAdminDashboard() {
               a.click()
               window.URL.revokeObjectURL(url)
               a.remove()
-          } else alert(t("tenantAdmin.alert_download_failed"))
+          } else showToast(t("tenantAdmin.alert_download_failed"), 'error')
       } catch (err) { console.error(err) }
+  }
+
+  const handleDeleteFile = async (fileId, filename) => {
+      const confirmed = await confirmDialog({
+          title: t("tenantAdmin.kb_btn_delete"),
+          message: t("tenantAdmin.kb_delete_confirm", { filename }),
+          confirmLabel: t("tenantAdmin.kb_btn_delete"),
+          cancelLabel: t("chat.btn_cancel"),
+          danger: true,
+      })
+      if (!confirmed) return
+      try {
+          const apiBase = import.meta.env.VITE_API_URL || (window.location.hostname === 'localhost' ? 'http://localhost:8000' : window.location.origin)
+          const response = await fetch(`${apiBase}/files/${fileId}`, {
+              method: 'DELETE',
+              headers: { 'Authorization': `Bearer ${localStorage.getItem('rag_jwt')}` }
+          })
+          if (response.ok) {
+              showToast(t("tenantAdmin.alert_delete_success"), 'success')
+              fetchData()
+          } else {
+              const err = await response.json().catch(() => ({}))
+              showToast(err.detail || t("tenantAdmin.alert_delete_failed"), 'error')
+          }
+      } catch (err) {
+          console.error(err)
+          showToast(t("tenantAdmin.alert_delete_failed"), 'error')
+      }
   }
 
   const handleLogout = () => {
@@ -268,14 +302,14 @@ export default function TenantAdminDashboard() {
                     <Users size={20} color={amberText} />
                 </div>
                 <div>
-                    <h4 style={{ margin: '0 0 0.25rem 0', color: amberText, fontSize: '1rem', fontWeight: 600 }}>{pendingUsers.length} Pendaftar Baru</h4>
-                    <p style={{ margin: 0, fontSize: '0.85rem', color: c.textMuted }}>Menunggu persetujuan Anda di tab Users.</p>
+                    <h4 style={{ margin: '0 0 0.25rem 0', color: amberText, fontSize: '1rem', fontWeight: 600 }}>{t('tenantAdmin.notif_pending_title', { count: pendingUsers.length })}</h4>
+                    <p style={{ margin: 0, fontSize: '0.85rem', color: c.textMuted }}>{t('tenantAdmin.notif_pending_desc')}</p>
                 </div>
                 <button 
                     onClick={() => setActiveTab('settings')}
                     style={{ marginLeft: '1rem', background: '#f59e0b', border: 'none', color: '#fff', padding: '0.5rem 1rem', borderRadius: '0.5rem', cursor: 'pointer', fontWeight: 600, fontSize: '0.85rem' }}
                 >
-                    Lihat
+                    {t('tenantAdmin.notif_btn_view')}
                 </button>
             </div>
         )}
@@ -325,6 +359,18 @@ export default function TenantAdminDashboard() {
             
             <div style={{ padding: sidebarExpanded ? '1.25rem 1.5rem' : '1.25rem 0.75rem', borderTop: `1px solid ${c.border}`, display: 'flex', flexDirection: 'column', gap: '0.75rem', alignItems: 'center' }}>
                 <ThemeToggle compact={!sidebarExpanded} style={{ width: sidebarExpanded ? '100%' : 'auto' }} />
+                <button
+                    onClick={() => setProfileOpen(true)}
+                    style={{
+                        width: '100%', padding: '0.65rem', background: c.bgSubtle, color: c.textMain,
+                        border: `1px solid ${c.border}`, borderRadius: '0.5rem', cursor: 'pointer',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', fontWeight: 500
+                    }}
+                    title={t("tenantAdmin.sb_profile")}
+                >
+                    <User size={16} style={{ minWidth: '16px' }} />
+                    {sidebarExpanded && <span>{t("tenantAdmin.sb_profile")}</span>}
+                </button>
                 <button 
                     onClick={handleLogout}
                     style={{ 
@@ -345,68 +391,67 @@ export default function TenantAdminDashboard() {
         </div>
 
         {/* MAIN CONTENT AREA */}
-        <div className="admin-main" style={{ flex: 1, overflowY: 'auto', padding: '3rem', scrollBehavior: 'smooth', position: 'relative', zIndex: 10 }}>
-            <div style={{ maxWidth: '1400px', width: '90%', margin: '0 auto' }}>
+        <div className="admin-main" style={{ flex: 1, overflowY: 'auto', padding: '1.75rem 2rem', scrollBehavior: 'smooth', position: 'relative', zIndex: 10 }}>
+            <div style={{ maxWidth: '1280px', width: '100%', margin: '0 auto' }}>
                 
                 {/* 1. DASHBOARD TAB */}
                 {activeTab === 'dashboard' && (
                     <div style={{ animation: 'fadeIn 0.3s ease-out' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', marginBottom: '2rem' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem' }}>
                             <div>
-                                <h2 style={{ fontSize: '2.5rem', margin: '0 0 0.5rem 0', fontWeight: 300, letterSpacing: '-0.5px', color: c.textMain }}>{t("tenantAdmin.dash_welcome")} <span style={{fontWeight: 700}}>{t("tenantAdmin.dash_admin")}</span></h2>
-                                <p style={{ color: c.textMuted, margin: 0, fontSize: '1.05rem' }}>{t("tenantAdmin.dash_desc")}</p>
+                                <h2 style={{ fontSize: '1.65rem', margin: '0 0 0.25rem 0', fontWeight: 400, letterSpacing: '-0.3px', color: c.textMain }}>{t("tenantAdmin.dash_welcome")} <span style={{fontWeight: 700}}>{t("tenantAdmin.dash_admin")}</span></h2>
+                                <p style={{ color: c.textMuted, margin: 0, fontSize: '0.9rem' }}>{t("tenantAdmin.dash_desc")}</p>
                             </div>
-                            <ThemeToggle />
                         </div>
 
                         {/* Workspace Code & Active Plan Quick Bar */}
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', justifyContent: 'space-between', alignItems: 'center', background: isLight ? 'rgba(37, 99, 235, 0.06)' : 'rgba(59, 130, 246, 0.08)', border: '1px solid rgba(59, 130, 246, 0.28)', borderRadius: '1rem', padding: '1rem 1.5rem', marginBottom: '2.5rem' }}>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', justifyContent: 'space-between', alignItems: 'center', background: isLight ? 'rgba(37, 99, 235, 0.06)' : 'rgba(59, 130, 246, 0.08)', border: '1px solid rgba(59, 130, 246, 0.28)', borderRadius: '0.9rem', padding: '0.9rem 1.25rem', marginBottom: '1.5rem' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
                                 <div>
-                                    <div style={{ fontSize: '0.75rem', color: c.textMuted, textTransform: 'uppercase', letterSpacing: '0.5px' }}>Kode Workspace (Untuk Karyawan)</div>
+                                    <div style={{ fontSize: '0.75rem', color: c.textMuted, textTransform: 'uppercase', letterSpacing: '0.5px' }}>{t('tenantAdmin.ws_code_label')}</div>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.2rem' }}>
                                         <code style={{ fontSize: '1rem', fontWeight: 700, color: c.accentText }}>{tenantId}</code>
                                         <button onClick={() => { navigator.clipboard.writeText(tenantId); setCopiedId(true); setTimeout(() => setCopiedId(false), 1800) }} style={{ background: c.bgSubtle, border: `1px solid ${c.border}`, color: c.textBody, padding: '0.25rem 0.55rem', borderRadius: '6px', cursor: 'pointer', fontSize: '0.75rem', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-                                            {copiedId ? <><Check size={12} color="#10b981" /> Disalin</> : <><Copy size={12} /> Salin</>}
+                                            {copiedId ? <><Check size={12} color="#10b981" /> {t('tenantAdmin.btn_copied')}</> : <><Copy size={12} /> {t('tenantAdmin.btn_copy')}</>}
                                         </button>
                                     </div>
                                 </div>
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
                                 <div style={{ textAlign: 'right' }}>
-                                    <div style={{ fontSize: '0.75rem', color: c.textMuted }}>Paket Aktif</div>
+                                    <div style={{ fontSize: '0.75rem', color: c.textMuted }}>{t('tenantAdmin.active_plan_label')}</div>
                                     <div style={{ fontWeight: 700, color: greenText, fontSize: '1rem' }}>
-                                        {subscription?.plan_name || 'Starter'} ({subscription?.usage?.queries || 0}/{subscription?.limits?.max_queries === -1 ? '∞' : (subscription?.limits?.max_queries || 100)} Query)
+                                        {subscription?.plan_name || 'Starter'} ({subscription?.usage?.queries || 0}/{subscription?.limits?.max_queries === -1 ? '∞' : (subscription?.limits?.max_queries || 100)} {t('tenantAdmin.query_unit')})
                                     </div>
                                 </div>
                                 <button onClick={() => setActiveTab('billing')} style={{ background: '#2563eb', border: 'none', color: '#fff', padding: '0.6rem 1rem', borderRadius: '0.5rem', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                                    <CreditCard size={15} /> Kelola Paket
+                                    <CreditCard size={15} /> {t('tenantAdmin.btn_manage_plan')}
                                 </button>
                             </div>
                         </div>
                         
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.5rem', marginBottom: '4rem' }}>
-                            <div style={{ background: c.bgCard, backdropFilter: 'blur(20px)', border: `1px solid ${c.border}`, padding: '2.5rem', borderRadius: '1.25rem', boxShadow: c.cardShadow, position: 'relative', overflow: 'hidden' }}>
-                                <div style={{ position: 'absolute', top: '-10px', right: '-10px', opacity: isLight ? 0.08 : 0.05, color: c.textMain }}><Users size={120} /></div>
-                                <h3 style={{ margin: 0, color: c.textMain, fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 600 }}>
-                                    <Users size={18} /> {t("tenantAdmin.dash_metric_users")}
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', marginBottom: '1.75rem' }}>
+                            <div style={{ background: c.bgCard, backdropFilter: 'blur(20px)', border: `1px solid ${c.border}`, padding: '1.25rem 1.4rem', borderRadius: '0.9rem', boxShadow: c.cardShadow, position: 'relative', overflow: 'hidden' }}>
+                                <div style={{ position: 'absolute', top: '-6px', right: '-6px', opacity: isLight ? 0.08 : 0.05, color: c.textMain }}><Users size={76} /></div>
+                                <h3 style={{ margin: 0, color: c.textMuted, fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: 600 }}>
+                                    <Users size={16} /> {t("tenantAdmin.dash_metric_users")}
                                 </h3>
-                                <p style={{ fontSize: '4rem', fontWeight: '300', margin: '1rem 0 0 0', color: c.textMain, letterSpacing: '-1px' }}>{insights?.total_users || 0}</p>
+                                <p style={{ fontSize: '2rem', fontWeight: 600, margin: '0.65rem 0 0 0', color: c.textMain, letterSpacing: '-0.5px' }}>{insights?.total_users || 0}</p>
                             </div>
-                            <div style={{ background: c.bgCard, backdropFilter: 'blur(20px)', border: `1px solid ${c.border}`, padding: '2.5rem', borderRadius: '1.25rem', boxShadow: c.cardShadow, position: 'relative', overflow: 'hidden' }}>
-                                <div style={{ position: 'absolute', top: '-10px', right: '-10px', opacity: isLight ? 0.08 : 0.05, color: c.textMain }}><MessageSquare size={120} /></div>
-                                <h3 style={{ margin: 0, color: c.textMain, fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 600 }}>
-                                    <MessageSquare size={18} /> {t("tenantAdmin.dash_metric_queries")}
+                            <div style={{ background: c.bgCard, backdropFilter: 'blur(20px)', border: `1px solid ${c.border}`, padding: '1.25rem 1.4rem', borderRadius: '0.9rem', boxShadow: c.cardShadow, position: 'relative', overflow: 'hidden' }}>
+                                <div style={{ position: 'absolute', top: '-6px', right: '-6px', opacity: isLight ? 0.08 : 0.05, color: c.textMain }}><MessageSquare size={76} /></div>
+                                <h3 style={{ margin: 0, color: c.textMuted, fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: 600 }}>
+                                    <MessageSquare size={16} /> {t("tenantAdmin.dash_metric_queries")}
                                 </h3>
-                                <p style={{ fontSize: '4rem', fontWeight: '300', margin: '1rem 0 0 0', color: c.textMain, letterSpacing: '-1px' }}>{insights?.total_queries || 0}</p>
+                                <p style={{ fontSize: '2rem', fontWeight: 600, margin: '0.65rem 0 0 0', color: c.textMain, letterSpacing: '-0.5px' }}>{insights?.total_queries || 0}</p>
                             </div>
                         </div>
 
                         {/* Charts Section */}
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', gap: '1.5rem', marginBottom: '2rem' }}>
-                            <div style={{ background: c.bgCard, backdropFilter: 'blur(20px)', border: `1px solid ${c.border}`, padding: '2rem', borderRadius: '1.25rem', boxShadow: c.cardShadow }}>
-                                <h3 style={{ margin: '0 0 1.5rem 0', color: c.textMain, fontSize: '1.1rem', fontWeight: 600 }}>{t("tenantAdmin.dash_chart_time")}</h3>
-                                <div style={{ width: '100%', height: '300px' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.25rem', marginBottom: '1.5rem' }}>
+                            <div style={{ background: c.bgCard, backdropFilter: 'blur(20px)', border: `1px solid ${c.border}`, padding: '1.35rem 1.5rem', borderRadius: '0.9rem', boxShadow: c.cardShadow }}>
+                                <h3 style={{ margin: '0 0 1rem 0', color: c.textMain, fontSize: '0.95rem', fontWeight: 600 }}>{t("tenantAdmin.dash_chart_time")}</h3>
+                                <div style={{ width: '100%', height: '240px' }}>
                                     <ResponsiveContainer width="100%" height="100%">
                                         <LineChart data={queryData} margin={{ top: 5, right: 20, bottom: 5, left: 0 }}>
                                             <CartesianGrid strokeDasharray="3 3" stroke={c.chartGrid} vertical={false} />
@@ -419,9 +464,9 @@ export default function TenantAdminDashboard() {
                                 </div>
                             </div>
 
-                            <div style={{ background: c.bgCard, backdropFilter: 'blur(20px)', border: `1px solid ${c.border}`, padding: '2rem', borderRadius: '1.25rem', boxShadow: c.cardShadow }}>
-                                <h3 style={{ margin: '0 0 1.5rem 0', color: c.textMain, fontSize: '1.1rem', fontWeight: 600 }}>{t("tenantAdmin.dash_chart_users")}</h3>
-                                <div style={{ width: '100%', height: '300px' }}>
+                            <div style={{ background: c.bgCard, backdropFilter: 'blur(20px)', border: `1px solid ${c.border}`, padding: '1.35rem 1.5rem', borderRadius: '0.9rem', boxShadow: c.cardShadow }}>
+                                <h3 style={{ margin: '0 0 1rem 0', color: c.textMain, fontSize: '0.95rem', fontWeight: 600 }}>{t("tenantAdmin.dash_chart_users")}</h3>
+                                <div style={{ width: '100%', height: '240px' }}>
                                     <ResponsiveContainer width="100%" height="100%">
                                         <BarChart data={userActivityData} margin={{ top: 5, right: 20, bottom: 5, left: 0 }}>
                                             <CartesianGrid strokeDasharray="3 3" stroke={c.chartGrid} vertical={false} />
@@ -677,7 +722,7 @@ export default function TenantAdminDashboard() {
                                     <p style={{ color: c.textMuted, fontSize: '1.05rem', margin: 0 }}>No documents have been indexed yet.</p>
                                 </div>
                             ) : (
-                                <div style={{ background: c.bgCard, backdropFilter: 'blur(20px)', border: `1px solid ${c.border}`, borderRadius: '1rem', overflow: 'hidden', boxShadow: c.cardShadow }}>
+                                <div style={{ background: c.bgCard, backdropFilter: 'blur(20px)', border: `1px solid ${c.border}`, borderRadius: '1rem', overflowX: 'auto', boxShadow: c.cardShadow }}>
                                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.95rem' }}>
                                         <thead>
                                             <tr style={{ background: c.bgSubtle, borderBottom: `1px solid ${c.border}` }}>
@@ -701,18 +746,32 @@ export default function TenantAdminDashboard() {
                                                     <td style={{ padding: '1.25rem 1.5rem', color: c.textMuted }}>{f.uploaded_by}</td>
                                                     <td style={{ padding: '1.25rem 1.5rem', color: c.textMuted }}>{new Date(f.created_at).toLocaleDateString()}</td>
                                                     <td style={{ padding: '1.25rem 1.5rem', textAlign: 'right' }}>
-                                                        <button 
-                                                            onClick={() => handleDownload(f.id, f.filename)}
-                                                            style={{ 
-                                                                background: 'transparent', border: `1px solid ${c.borderStrong}`, 
-                                                                padding: '0.5rem 1rem', borderRadius: '0.5rem', color: c.textMain, 
-                                                                cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', transition: 'all 0.2s'
-                                                            }}
-                                                            onMouseOver={e => e.currentTarget.style.background = c.bgSubtle}
-                                                            onMouseOut={e => e.currentTarget.style.background = 'transparent'}
-                                                        >
-                                                            <Download size={14} /> Download
-                                                        </button>
+                                                        <div style={{ display: 'inline-flex', gap: '0.5rem', alignItems: 'center' }}>
+                                                            <button 
+                                                                onClick={() => handleDownload(f.id, f.filename)}
+                                                                style={{ 
+                                                                    background: 'transparent', border: `1px solid ${c.borderStrong}`, 
+                                                                    padding: '0.5rem 0.9rem', borderRadius: '0.5rem', color: c.textMain, 
+                                                                    cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem', transition: 'all 0.2s'
+                                                                }}
+                                                                onMouseOver={e => e.currentTarget.style.background = c.bgSubtle}
+                                                                onMouseOut={e => e.currentTarget.style.background = 'transparent'}
+                                                            >
+                                                                <Download size={14} /> {t("tenantAdmin.kb_btn_download")}
+                                                            </button>
+                                                            <button 
+                                                                onClick={() => handleDeleteFile(f.id, f.filename)}
+                                                                style={{ 
+                                                                    background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)', 
+                                                                    padding: '0.5rem 0.9rem', borderRadius: '0.5rem', color: '#ef4444', 
+                                                                    cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem', transition: 'all 0.2s'
+                                                                }}
+                                                                onMouseOver={e => e.currentTarget.style.background = 'rgba(239, 68, 68, 0.2)'}
+                                                                onMouseOut={e => e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)'}
+                                                            >
+                                                                <Trash2 size={14} /> {t("tenantAdmin.kb_btn_delete")}
+                                                            </button>
+                                                        </div>
                                                     </td>
                                                 </tr>
                                             ))}
@@ -798,35 +857,35 @@ export default function TenantAdminDashboard() {
                 {/* 5. BILLING & SUBSCRIPTION TAB */}
                 {activeTab === 'billing' && (
                     <div style={{ animation: 'fadeIn 0.3s ease-out' }}>
-                        <div style={{ marginBottom: '2.5rem' }}>
-                            <h2 style={{ fontSize: '2.2rem', margin: '0 0 0.5rem 0', fontWeight: 300, letterSpacing: '-0.5px', color: c.textMain }}>
-                                Langganan, Kuota & <span style={{fontWeight: 700}}>Billing</span>
+                        <div style={{ marginBottom: '1.5rem' }}>
+                            <h2 style={{ fontSize: '1.65rem', margin: '0 0 0.25rem 0', fontWeight: 400, letterSpacing: '-0.3px', color: c.textMain }}>
+                                {t('tenantAdmin.bill_title_1')} <span style={{fontWeight: 700}}>{t('tenantAdmin.bill_title_2')}</span>
                             </h2>
-                            <p style={{ margin: 0, color: c.textMuted, fontSize: '1.05rem' }}>Pantau pemakaian kuota AI perusahaan, upgrade paket, dan unduh riwayat invoice.</p>
+                            <p style={{ margin: 0, color: c.textMuted, fontSize: '0.9rem' }}>{t('tenantAdmin.bill_desc')}</p>
                         </div>
 
                         {/* Active Plan Banner */}
                         <div style={{ background: isLight ? 'linear-gradient(135deg, rgba(37, 99, 235, 0.08) 0%, rgba(16, 185, 129, 0.06) 100%)' : 'linear-gradient(135deg, rgba(37, 99, 235, 0.16) 0%, rgba(16, 185, 129, 0.08) 100%)', border: '1px solid rgba(59, 130, 246, 0.35)', borderRadius: '1.25rem', padding: '2rem', marginBottom: '2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1.5rem' }}>
                             <div>
                                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: 'rgba(16, 185, 129, 0.16)', color: greenText, padding: '0.25rem 0.75rem', borderRadius: '99px', fontSize: '0.78rem', fontWeight: 700, marginBottom: '0.65rem' }}>
-                                    <Sparkles size={13} /> PAKET AKTIF: {(subscription?.plan_name || 'Starter').toUpperCase()}
+                                    <Sparkles size={13} /> {t('tenantAdmin.bill_active_badge')} {(subscription?.plan_name || 'Starter').toUpperCase()}
                                 </div>
                                 <h3 style={{ margin: '0 0 0.35rem 0', fontSize: '1.6rem', color: c.textMain }}>
                                     {subscription?.tenant_name || tenantId}
                                 </h3>
                                 <p style={{ margin: 0, color: c.textBody, fontSize: '0.9rem' }}>
-                                    Siklus: <strong>{subscription?.billing_cycle === 'yearly' ? 'Tahunan' : 'Bulanan'}</strong> • Status: <strong style={{ color: greenText }}>{(subscription?.subscription_status || 'active').toUpperCase()}</strong>
-                                    {subscription?.plan_expires_at ? ` • Aktif hingga ${new Date(subscription.plan_expires_at).toLocaleDateString('id-ID')}` : ''}
+                                    {t('tenantAdmin.bill_cycle_label')} <strong>{subscription?.billing_cycle === 'yearly' ? t('tenantAdmin.bill_cycle_yearly') : t('tenantAdmin.bill_cycle_monthly')}</strong> • {t('tenantAdmin.bill_status_label')} <strong style={{ color: greenText }}>{(subscription?.subscription_status || 'active').toUpperCase()}</strong>
+                                    {subscription?.plan_expires_at ? ` • ${t('tenantAdmin.bill_active_until')} ${new Date(subscription.plan_expires_at).toLocaleDateString(dateLocale)}` : ''}
                                 </p>
                             </div>
 
                             {subscription?.api_key && (
                                 <div style={{ background: c.bgCode, border: `1px solid ${c.border}`, borderRadius: '0.75rem', padding: '0.85rem 1.1rem' }}>
-                                    <div style={{ fontSize: '0.72rem', color: c.textMuted, textTransform: 'uppercase', marginBottom: '0.3rem' }}>Tenant REST API Key</div>
+                                    <div style={{ fontSize: '0.72rem', color: c.textMuted, textTransform: 'uppercase', marginBottom: '0.3rem' }}>{t('tenantAdmin.bill_api_key_label')}</div>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                                         <code style={{ color: purpleText, fontSize: '0.85rem' }}>{subscription.api_key}</code>
                                         <button onClick={() => { navigator.clipboard.writeText(subscription.api_key); setCopiedKey(true); setTimeout(() => setCopiedKey(false), 1800) }} style={{ background: c.bgSubtle, border: `1px solid ${c.border}`, color: c.textMain, padding: '0.3rem 0.6rem', borderRadius: '6px', cursor: 'pointer', fontSize: '0.75rem' }}>
-                                            {copiedKey ? 'Disalin!' : 'Salin'}
+                                            {copiedKey ? t('tenantAdmin.btn_copied') : t('tenantAdmin.btn_copy')}
                                         </button>
                                     </div>
                                 </div>
@@ -836,9 +895,9 @@ export default function TenantAdminDashboard() {
                         {/* Quota Progress Bars */}
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.5rem', marginBottom: '3rem' }}>
                             {[
-                                { label: 'Pengguna Aktif', used: subscription?.usage?.users || 0, max: subscription?.limits?.max_users ?? 3, color: '#3b82f6' },
-                                { label: 'Dokumen Knowledge Base', used: subscription?.usage?.documents || 0, max: subscription?.limits?.max_documents ?? 5, color: '#a855f7' },
-                                { label: 'Query AI Terpakai', used: subscription?.usage?.queries || 0, max: subscription?.limits?.max_queries ?? 100, color: '#10b981' }
+                                { label: t('tenantAdmin.bill_quota_users'), used: subscription?.usage?.users || 0, max: subscription?.limits?.max_users ?? 3, color: '#3b82f6' },
+                                { label: t('tenantAdmin.bill_quota_docs'), used: subscription?.usage?.documents || 0, max: subscription?.limits?.max_documents ?? 5, color: '#a855f7' },
+                                { label: t('tenantAdmin.bill_quota_queries'), used: subscription?.usage?.queries || 0, max: subscription?.limits?.max_queries ?? 100, color: '#10b981' }
                             ].map((q, idx) => {
                                 const isUnlimited = q.max === -1
                                 const pct = isUnlimited ? 15 : Math.min(100, Math.round((q.used / Math.max(q.max, 1)) * 100))
@@ -855,7 +914,7 @@ export default function TenantAdminDashboard() {
                                             <div style={{ width: `${pct}%`, height: '100%', background: barColor, borderRadius: '99px', transition: 'width 0.4s ease' }} />
                                         </div>
                                         <div style={{ fontSize: '0.75rem', color: c.textMuted, marginTop: '0.5rem' }}>
-                                            {isUnlimited ? 'Kapasitas tidak terbatas' : `${pct}% kuota terpakai`}
+                                            {isUnlimited ? t('tenantAdmin.bill_quota_unlimited') : t('tenantAdmin.bill_quota_pct', { pct })}
                                         </div>
                                     </div>
                                 )
@@ -864,10 +923,10 @@ export default function TenantAdminDashboard() {
 
                         {/* Upgrade Options */}
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem' }}>
-                            <h3 style={{ margin: 0, fontSize: '1.3rem', fontWeight: 600, color: c.textMain }}>Pilih / Upgrade Paket Langganan</h3>
+                            <h3 style={{ margin: 0, fontSize: '1.3rem', fontWeight: 600, color: c.textMain }}>{t('tenantAdmin.bill_upgrade_title')}</h3>
                             <div style={{ display: 'inline-flex', background: c.bgSubtle, padding: '0.25rem', borderRadius: '99px', border: `1px solid ${c.border}` }}>
-                                <button onClick={() => setUpgradeCycle('monthly')} style={{ padding: '0.4rem 1rem', borderRadius: '99px', border: 'none', cursor: 'pointer', fontSize: '0.82rem', fontWeight: 600, background: upgradeCycle === 'monthly' ? '#2563eb' : 'transparent', color: upgradeCycle === 'monthly' ? '#fff' : c.textMuted }}>Bulanan</button>
-                                <button onClick={() => setUpgradeCycle('yearly')} style={{ padding: '0.4rem 1rem', borderRadius: '99px', border: 'none', cursor: 'pointer', fontSize: '0.82rem', fontWeight: 600, background: upgradeCycle === 'yearly' ? '#2563eb' : 'transparent', color: upgradeCycle === 'yearly' ? '#fff' : c.textMuted }}>Tahunan (-20%)</button>
+                                <button onClick={() => setUpgradeCycle('monthly')} style={{ padding: '0.4rem 1rem', borderRadius: '99px', border: 'none', cursor: 'pointer', fontSize: '0.82rem', fontWeight: 600, background: upgradeCycle === 'monthly' ? '#2563eb' : 'transparent', color: upgradeCycle === 'monthly' ? '#fff' : c.textMuted }}>{t('tenantAdmin.bill_cycle_monthly')}</button>
+                                <button onClick={() => setUpgradeCycle('yearly')} style={{ padding: '0.4rem 1rem', borderRadius: '99px', border: 'none', cursor: 'pointer', fontSize: '0.82rem', fontWeight: 600, background: upgradeCycle === 'yearly' ? '#2563eb' : 'transparent', color: upgradeCycle === 'yearly' ? '#fff' : c.textMuted }}>{t('tenantAdmin.bill_cycle_yearly_save')}</button>
                             </div>
                         </div>
 
@@ -879,13 +938,13 @@ export default function TenantAdminDashboard() {
                                     <div key={plan.id} style={{ background: isCurrent ? c.accentSoftBg : c.bgCard, border: isCurrent ? '1px solid #3b82f6' : `1px solid ${c.border}`, borderRadius: '1rem', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.9rem', boxShadow: c.cardShadow }}>
                                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                             <strong style={{ fontSize: '1.15rem', color: c.textMain }}>{plan.name}</strong>
-                                            {isCurrent && <span style={{ fontSize: '0.72rem', background: '#2563eb', color: '#fff', padding: '0.2rem 0.6rem', borderRadius: '99px', fontWeight: 700 }}>Aktif</span>}
+                                            {isCurrent && <span style={{ fontSize: '0.72rem', background: '#2563eb', color: '#fff', padding: '0.2rem 0.6rem', borderRadius: '99px', fontWeight: 700 }}>{t('tenantAdmin.bill_badge_active')}</span>}
                                         </div>
                                         <div style={{ fontSize: '1.6rem', fontWeight: 700, color: c.textMain }}>
-                                            {formatIDR(price)} <span style={{ fontSize: '0.8rem', fontWeight: 400, color: c.textMuted }}>/bln</span>
+                                            {formatIDR(price)} <span style={{ fontSize: '0.8rem', fontWeight: 400, color: c.textMuted }}>{t('tenantAdmin.bill_per_month')}</span>
                                         </div>
                                         <ul style={{ listStyle: 'none', padding: 0, margin: 0, fontSize: '0.84rem', color: c.textBody, display: 'flex', flexDirection: 'column', gap: '0.4rem', flex: 1 }}>
-                                            {plan.features.id.slice(0, 4).map((f, i) => (
+                                            {(plan.features[lang] || plan.features.id).slice(0, 4).map((f, i) => (
                                                 <li key={i}>• {f}</li>
                                             ))}
                                         </ul>
@@ -894,7 +953,7 @@ export default function TenantAdminDashboard() {
                                             onClick={() => { setUpgradePlan(plan); setUpgradeModalOpen(true) }}
                                             style={{ width: '100%', padding: '0.75rem', borderRadius: '0.5rem', border: 'none', fontWeight: 600, cursor: isCurrent ? 'default' : 'pointer', background: isCurrent ? c.bgSubtle : '#2563eb', color: isCurrent ? c.textMuted : '#fff' }}
                                         >
-                                            {isCurrent ? 'Paket Saat Ini' : `Upgrade ke ${plan.name}`}
+                                            {isCurrent ? t('tenantAdmin.bill_btn_current') : t('tenantAdmin.bill_btn_upgrade', { plan: plan.name })}
                                         </button>
                                     </div>
                                 )
@@ -904,24 +963,24 @@ export default function TenantAdminDashboard() {
                         {/* Transaction History */}
                         <div style={{ background: c.bgCard, border: `1px solid ${c.border}`, borderRadius: '1rem', overflow: 'hidden', boxShadow: c.cardShadow }}>
                             <div style={{ padding: '1.25rem 1.5rem', borderBottom: `1px solid ${c.border}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: c.bgSubtle }}>
-                                <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 600, color: c.textMain }}>Riwayat Transaksi & Invoice</h3>
-                                <span style={{ fontSize: '0.8rem', color: c.textMuted }}>{transactions.length} Transaksi</span>
+                                <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 600, color: c.textMain }}>{t('tenantAdmin.bill_tx_title')}</h3>
+                                <span style={{ fontSize: '0.8rem', color: c.textMuted }}>{t('tenantAdmin.bill_tx_count', { count: transactions.length })}</span>
                             </div>
                             {transactions.length === 0 ? (
                                 <div style={{ padding: '2.5rem', textAlign: 'center', color: c.textMuted, fontSize: '0.9rem' }}>
-                                    Belum ada riwayat transaksi pembayaran untuk tenant ini.
+                                    {t('tenantAdmin.bill_tx_empty')}
                                 </div>
                             ) : (
                                 <div style={{ overflowX: 'auto' }}>
                                     <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.9rem' }}>
                                         <thead>
                                             <tr style={{ background: c.bgSubtle, borderBottom: `1px solid ${c.border}` }}>
-                                                <th style={{ padding: '1rem 1.25rem', color: c.textMuted }}>Invoice</th>
-                                                <th style={{ padding: '1rem 1.25rem', color: c.textMuted }}>Paket</th>
-                                                <th style={{ padding: '1rem 1.25rem', color: c.textMuted }}>Metode</th>
-                                                <th style={{ padding: '1rem 1.25rem', color: c.textMuted }}>Nominal</th>
-                                                <th style={{ padding: '1rem 1.25rem', color: c.textMuted }}>Status</th>
-                                                <th style={{ padding: '1rem 1.25rem', color: c.textMuted }}>Tanggal</th>
+                                                <th style={{ padding: '1rem 1.25rem', color: c.textMuted }}>{t('tenantAdmin.bill_th_invoice')}</th>
+                                                <th style={{ padding: '1rem 1.25rem', color: c.textMuted }}>{t('tenantAdmin.bill_th_plan')}</th>
+                                                <th style={{ padding: '1rem 1.25rem', color: c.textMuted }}>{t('tenantAdmin.bill_th_method')}</th>
+                                                <th style={{ padding: '1rem 1.25rem', color: c.textMuted }}>{t('tenantAdmin.bill_th_amount')}</th>
+                                                <th style={{ padding: '1rem 1.25rem', color: c.textMuted }}>{t('tenantAdmin.bill_th_status')}</th>
+                                                <th style={{ padding: '1rem 1.25rem', color: c.textMuted }}>{t('tenantAdmin.bill_th_date')}</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -932,7 +991,7 @@ export default function TenantAdminDashboard() {
                                                     <td style={{ padding: '1rem 1.25rem', color: c.textBody }}>{tx.payment_method}</td>
                                                     <td style={{ padding: '1rem 1.25rem', fontWeight: 600, color: c.textMain }}>{formatIDR(tx.amount)}</td>
                                                     <td style={{ padding: '1rem 1.25rem' }}><span style={{ background: 'rgba(16, 185, 129, 0.15)', color: greenText, padding: '0.2rem 0.6rem', borderRadius: '99px', fontSize: '0.75rem', fontWeight: 700 }}>{tx.status}</span></td>
-                                                    <td style={{ padding: '1rem 1.25rem', color: c.textMuted }}>{new Date(tx.created_at).toLocaleString('id-ID')}</td>
+                                                    <td style={{ padding: '1rem 1.25rem', color: c.textMuted }}>{new Date(tx.created_at).toLocaleString(dateLocale)}</td>
                                                 </tr>
                                             ))}
                                         </tbody>
@@ -1135,6 +1194,7 @@ export default function TenantAdminDashboard() {
                 }
             }
         `}</style>
+        <ProfileModal isOpen={profileOpen} onClose={() => setProfileOpen(false)} />
     </div>
   )
 }

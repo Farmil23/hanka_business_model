@@ -1,9 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
+from datetime import datetime, timedelta
+from fastapi import APIRouter, Depends, HTTPException, Header, status, BackgroundTasks
 from pydantic import BaseModel
 from typing import Optional
 import bcrypt
 from app.services.auth.client_manager import get_db_connection, get_password_hash
-from app.services.auth.jwt_handler import create_access_token
+from app.services.auth.jwt_handler import create_access_token, verify_token
 from app.services.billing.plans import activate_tenant_plan, get_plan_spec
 from app.config import settings
 import uuid
@@ -23,6 +24,27 @@ class RegisterRequest(BaseModel):
 class LoginRequest(BaseModel):
     username: str
     password: str
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str
+    new_password: str
+
+class ForgotPasswordRequest(BaseModel):
+    username: str
+
+class ResetPasswordRequest(BaseModel):
+    username: str
+    reset_code: str
+    new_password: str
+
+def _get_auth_user(authorization: str = Header(...)):
+    if not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Invalid token format")
+    token = authorization.split(" ")[1]
+    user = verify_token(token)
+    if not user:
+        raise HTTPException(status_code=401, detail="Invalid token")
+    return user
 
 @router.post("/register")
 def register(request: RegisterRequest, background_tasks: BackgroundTasks):
@@ -170,5 +192,111 @@ def create_demo_session():
             "tenant_id": tenant_id,
             "username": demo_username
         }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
+
+
+@router.get("/me")
+def get_my_profile(user: dict = Depends(_get_auth_user)):
+    try:
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT u.username, u.role, u.tenant_id, u.status, t.name FROM users u LEFT JOIN tenants t ON u.tenant_id = t.id WHERE u.username = %s",
+                    (user["username"],)
+                )
+                row = cur.fetchone()
+                if not row:
+                    raise HTTPException(status_code=404, detail="User not found")
+                return {
+                    "username": row[0],
+                    "role": row[1],
+                    "tenant_id": row[2],
+                    "status": row[3],
+                    "tenant_name": row[4] or row[2]
+                }
+    except HTTPException as e:
+        raise e
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
+
+
+@router.post("/change-password")
+def change_password(req: ChangePasswordRequest, user: dict = Depends(_get_auth_user)):
+    if len(req.new_password or "") < 4:
+        raise HTTPException(status_code=400, detail="New password must be at least 4 characters.")
+    try:
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT password_hash FROM users WHERE username = %s", (user["username"],))
+                row = cur.fetchone()
+                if not row:
+                    raise HTTPException(status_code=404, detail="User not found")
+                if not bcrypt.checkpw(req.current_password.encode("utf-8"), row[0].encode("utf-8")):
+                    raise HTTPException(status_code=400, detail="Current password is incorrect.")
+                new_hash = get_password_hash(req.new_password)
+                cur.execute("UPDATE users SET password_hash = %s WHERE username = %s", (new_hash, user["username"]))
+        return {"status": "success", "message": "Password updated successfully."}
+    except HTTPException as e:
+        raise e
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
+
+
+@router.post("/forgot-password")
+def forgot_password(req: ForgotPasswordRequest):
+    username = (req.username or "").strip()
+    if not username:
+        raise HTTPException(status_code=400, detail="Username is required.")
+    try:
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT username FROM users WHERE username = %s", (username,))
+                if not cur.fetchone():
+                    raise HTTPException(status_code=404, detail="Username not found.")
+                reset_code = uuid.uuid4().hex[:6].upper()
+                expires_at = datetime.utcnow() + timedelta(minutes=15)
+                cur.execute("DELETE FROM password_resets WHERE username = %s", (username,))
+                cur.execute(
+                    "INSERT INTO password_resets (username, reset_code, expires_at) VALUES (%s, %s, %s)",
+                    (username, reset_code, expires_at)
+                )
+        resp = {"status": "success", "message": "Reset code generated (valid for 15 minutes)."}
+        if settings.is_prototype_mode or not getattr(settings, "RESEND_API_KEY", None):
+            resp["demo_reset_code"] = reset_code
+        return resp
+    except HTTPException as e:
+        raise e
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
+
+
+@router.post("/reset-password")
+def reset_password(req: ResetPasswordRequest):
+    if len(req.new_password or "") < 4:
+        raise HTTPException(status_code=400, detail="New password must be at least 4 characters.")
+    username = (req.username or "").strip()
+    code = (req.reset_code or "").strip().upper()
+    try:
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT reset_code, expires_at FROM password_resets WHERE username = %s", (username,))
+                row = cur.fetchone()
+                if not row or row[0] != code:
+                    raise HTTPException(status_code=400, detail="Invalid reset code.")
+                exp = row[1]
+                if isinstance(exp, str):
+                    try:
+                        exp = datetime.fromisoformat(exp)
+                    except ValueError:
+                        exp = datetime.strptime(exp.split(".")[0], "%Y-%m-%d %H:%M:%S")
+                if exp < datetime.utcnow():
+                    raise HTTPException(status_code=400, detail="Reset code has expired.")
+                new_hash = get_password_hash(req.new_password)
+                cur.execute("UPDATE users SET password_hash = %s WHERE username = %s", (new_hash, username))
+                cur.execute("DELETE FROM password_resets WHERE username = %s", (username,))
+        return {"status": "success", "message": "Password has been reset. You can log in now."}
+    except HTTPException as e:
+        raise e
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")

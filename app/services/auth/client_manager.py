@@ -306,6 +306,14 @@ def setup_tables():
                     )
                 """)
 
+                cur.execute("""
+                    CREATE TABLE IF NOT EXISTS password_resets (
+                        username VARCHAR(255) PRIMARY KEY,
+                        reset_code VARCHAR(32) NOT NULL,
+                        expires_at TIMESTAMP NOT NULL
+                    )
+                """)
+
                 # Master tenant & super_admin seed
                 cur.execute("SELECT id FROM tenants WHERE id = 'master'")
                 if not cur.fetchone():

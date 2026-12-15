@@ -6,7 +6,9 @@ import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import ProductTour from './ProductTour'
 import { useTheme } from '../context/ThemeContext'
+import { useToast } from '../context/ToastContext'
 import ThemeToggle from './ThemeToggle'
+import ProfileModal from './ProfileModal'
 
 const StreamingMessage = ({ content = '', suggestedQuestions, onComplete, t, setInputValue, submitDirectQuery }) => {
     const safeContent = content || '';
@@ -73,10 +75,12 @@ export default function ChatInterface() {
   const [threadId, setThreadId] = useState(() => localStorage.getItem('rag_session') || '')
   const { t } = useTranslation()
   const { isLight, c } = useTheme()
+  const { showToast } = useToast()
   
   const [messages, setMessages] = useState([])
   const [inputValue, setInputValue] = useState('')
   const [isLoading, setIsLoading] = useState(false)
+  const [profileOpen, setProfileOpen] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(window.innerWidth > 768)
   const [primaryVisible, setPrimaryVisible] = useState(window.innerWidth > 768)
   const [tenantFiles, setTenantFiles] = useState([])
@@ -214,7 +218,7 @@ export default function ChatInterface() {
               a.click()
               window.URL.revokeObjectURL(url)
               a.remove()
-          } else alert(t('chat.download_failed'))
+          } else showToast(t('chat.download_failed'), 'error')
       } catch (err) { console.error(err) }
   }
 
@@ -496,6 +500,22 @@ export default function ChatInterface() {
                 <span style={{ whiteSpace: 'nowrap', fontWeight: 500, opacity: primaryExpanded ? 1 : 0, transition: 'opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1)' }}>{t('chat.btn_docs')}</span>
             </button>
             
+            <button 
+                onClick={() => setProfileOpen(true)}
+                style={{ 
+                    background: 'transparent', border: 'none', color: c.textBody, cursor: 'pointer', 
+                    margin: '0 0.5rem', padding: '0.5rem 10px', borderRadius: '0.5rem',
+                    display: 'flex', alignItems: 'center', gap: '1rem',
+                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                    justifyContent: 'flex-start',
+                    overflow: 'hidden'
+                }}
+                title={t('chat.btn_profile')}
+            >
+                <User size={24} style={{ minWidth: '24px' }} />
+                <span style={{ whiteSpace: 'nowrap', fontWeight: 500, opacity: primaryExpanded ? 1 : 0, transition: 'opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1)' }}>{t('chat.btn_profile')}</span>
+            </button>
+
             <button 
                 onClick={handleLogout}
                 style={{ 
@@ -975,6 +995,7 @@ export default function ChatInterface() {
                 }
             }
         `}</style>
+        <ProfileModal isOpen={profileOpen} onClose={() => setProfileOpen(false)} />
     </div>
   )
 }

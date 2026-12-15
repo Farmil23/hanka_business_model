@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { 
-    LogOut, Globe, Shield, Activity, Users, ShieldCheck, 
+    LogOut, Globe, Shield, Activity, Users, ShieldCheck, User,
     Menu, LayoutDashboard, Building2, CheckCircle, XCircle,
     Plus, Key, Eye, Clock, Database, Scale, FileText, ChevronDown, CreditCard, TrendingUp
 } from 'lucide-react'
@@ -12,6 +12,7 @@ import remarkGfm from 'remark-gfm'
 import { formatIDR } from '../data/pricingPlans'
 import { useTheme } from '../context/ThemeContext'
 import ThemeToggle from './ThemeToggle'
+import ProfileModal from './ProfileModal'
 
 export default function SuperAdminDashboard() {
   const { t } = useTranslation()
@@ -21,6 +22,7 @@ export default function SuperAdminDashboard() {
   const redText = isLight ? '#dc2626' : '#f87171'
   const [activeTab, setActiveTab] = useState('dashboard') // dashboard, tenants, approvals, logs
   const [sidebarExpanded, setSidebarExpanded] = useState(window.innerWidth > 768)
+  const [profileOpen, setProfileOpen] = useState(false)
   
   const [insights, setInsights] = useState(null)
   const [tenants, setTenants] = useState([])
@@ -305,11 +307,23 @@ export default function SuperAdminDashboard() {
                 <SidebarItem id="tenants" icon={Building2} label={t("superAdmin.sb_tenants")} />
                 <SidebarItem id="approvals" icon={ShieldCheck} label={t("superAdmin.sb_requests")} />
                 <SidebarItem id="logs" icon={Activity} label={t("superAdmin.sb_logs")} />
-                <SidebarItem id="billing" icon={CreditCard} label="Pendapatan & Billing" />
+                <SidebarItem id="billing" icon={CreditCard} label={t("superAdmin.sb_billing")} />
             </div>
             
             <div style={{ padding: sidebarExpanded ? '1.25rem 1.5rem' : '1.25rem 0.75rem', borderTop: `1px solid ${c.border}`, display: 'flex', flexDirection: 'column', gap: '0.75rem', alignItems: 'center' }}>
                 <ThemeToggle compact={!sidebarExpanded} style={{ width: sidebarExpanded ? '100%' : 'auto' }} />
+                <button
+                    onClick={() => setProfileOpen(true)}
+                    style={{
+                        width: '100%', padding: '0.65rem', background: c.bgSubtle, color: c.textMain,
+                        border: `1px solid ${c.border}`, borderRadius: '0.5rem', cursor: 'pointer',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', fontWeight: 500
+                    }}
+                    title={t("tenantAdmin.sb_profile")}
+                >
+                    <User size={16} style={{ minWidth: '16px' }} />
+                    {sidebarExpanded && <span>{t("tenantAdmin.sb_profile")}</span>}
+                </button>
                 <button 
                     onClick={handleLogout}
                     style={{ 
@@ -330,59 +344,58 @@ export default function SuperAdminDashboard() {
         </div>
 
         {/* MAIN CONTENT AREA */}
-        <div className="admin-main" style={{ flex: 1, overflowY: 'auto', padding: '3rem', scrollBehavior: 'smooth', position: 'relative', zIndex: 10 }}>
-            <div style={{ maxWidth: '1400px', width: '90%', margin: '0 auto' }}>
+        <div className="admin-main" style={{ flex: 1, overflowY: 'auto', padding: '1.75rem 2rem', scrollBehavior: 'smooth', position: 'relative', zIndex: 10 }}>
+            <div style={{ maxWidth: '1280px', width: '100%', margin: '0 auto' }}>
                 
                 {/* 1. DASHBOARD TAB */}
                 {activeTab === 'dashboard' && (
                     <div style={{ animation: 'fadeIn 0.3s ease-out' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', marginBottom: '3rem' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.75rem' }}>
                             <div>
-                                <h2 style={{ fontSize: '2.5rem', margin: '0 0 0.5rem 0', fontWeight: 300, letterSpacing: '-0.5px', color: c.textMain }}>{t("superAdmin.dash_title_1")} <span style={{fontWeight: 700}}>{t("superAdmin.dash_title_2")}</span></h2>
-                                <p style={{ color: c.textMuted, margin: 0, fontSize: '1.05rem' }}>{t("superAdmin.dash_desc")}</p>
+                                <h2 style={{ fontSize: '1.65rem', margin: '0 0 0.25rem 0', fontWeight: 400, letterSpacing: '-0.3px', color: c.textMain }}>{t("superAdmin.dash_title_1")} <span style={{fontWeight: 700}}>{t("superAdmin.dash_title_2")}</span></h2>
+                                <p style={{ color: c.textMuted, margin: 0, fontSize: '0.9rem' }}>{t("superAdmin.dash_desc")}</p>
                             </div>
-                            <ThemeToggle />
                         </div>
                         
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.5rem', marginBottom: '4rem' }}>
-                            <div style={{ background: c.bgCard, backdropFilter: 'blur(20px)', border: `1px solid ${c.border}`, padding: '2.5rem', borderRadius: '1.25rem', boxShadow: c.cardShadow, position: 'relative', overflow: 'hidden' }}>
-                                <div style={{ position: 'absolute', top: '-10px', right: '-10px', opacity: isLight ? 0.08 : 0.05, color: c.textMain }}><Building2 size={120} /></div>
-                                <h3 style={{ margin: 0, color: c.textMain, fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 600 }}>
-                                    <Building2 size={18} /> {t("superAdmin.dash_metric_tenants")}
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '1rem', marginBottom: '1.75rem' }}>
+                            <div style={{ background: c.bgCard, backdropFilter: 'blur(20px)', border: `1px solid ${c.border}`, padding: '1.25rem 1.4rem', borderRadius: '0.9rem', boxShadow: c.cardShadow, position: 'relative', overflow: 'hidden' }}>
+                                <div style={{ position: 'absolute', top: '-6px', right: '-6px', opacity: isLight ? 0.08 : 0.05, color: c.textMain }}><Building2 size={76} /></div>
+                                <h3 style={{ margin: 0, color: c.textMuted, fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: 600 }}>
+                                    <Building2 size={16} /> {t("superAdmin.dash_metric_tenants")}
                                 </h3>
-                                <p style={{ fontSize: '3.5rem', margin: '1rem 0 0 0', fontWeight: 300, color: c.textMain }}>{insights?.total_tenants || 0}</p>
+                                <p style={{ fontSize: '2rem', margin: '0.65rem 0 0 0', fontWeight: 600, color: c.textMain, letterSpacing: '-0.5px' }}>{insights?.total_tenants || 0}</p>
                             </div>
                             
-                            <div style={{ background: c.bgCard, backdropFilter: 'blur(20px)', border: `1px solid ${c.border}`, padding: '2.5rem', borderRadius: '1.25rem', boxShadow: c.cardShadow, position: 'relative', overflow: 'hidden' }}>
-                                <div style={{ position: 'absolute', top: '-10px', right: '-10px', opacity: isLight ? 0.08 : 0.05, color: c.textMain }}><Users size={120} /></div>
-                                <h3 style={{ margin: 0, color: c.textMain, fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 600 }}>
-                                    <Users size={18} /> {t("superAdmin.dash_metric_users")}
+                            <div style={{ background: c.bgCard, backdropFilter: 'blur(20px)', border: `1px solid ${c.border}`, padding: '1.25rem 1.4rem', borderRadius: '0.9rem', boxShadow: c.cardShadow, position: 'relative', overflow: 'hidden' }}>
+                                <div style={{ position: 'absolute', top: '-6px', right: '-6px', opacity: isLight ? 0.08 : 0.05, color: c.textMain }}><Users size={76} /></div>
+                                <h3 style={{ margin: 0, color: c.textMuted, fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: 600 }}>
+                                    <Users size={16} /> {t("superAdmin.dash_metric_users")}
                                 </h3>
-                                <p style={{ fontSize: '3.5rem', margin: '1rem 0 0 0', fontWeight: 300, color: c.textMain }}>{insights?.total_users || 0}</p>
+                                <p style={{ fontSize: '2rem', margin: '0.65rem 0 0 0', fontWeight: 600, color: c.textMain, letterSpacing: '-0.5px' }}>{insights?.total_users || 0}</p>
                             </div>
                             
-                            <div style={{ background: c.bgCard, backdropFilter: 'blur(20px)', border: `1px solid ${c.border}`, padding: '2.5rem', borderRadius: '1.25rem', boxShadow: c.cardShadow, position: 'relative', overflow: 'hidden' }}>
-                                <div style={{ position: 'absolute', top: '-10px', right: '-10px', opacity: isLight ? 0.08 : 0.05, color: c.textMain }}><Activity size={120} /></div>
-                                <h3 style={{ margin: 0, color: c.textMain, fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 600 }}>
-                                    <Activity size={18} /> {t("superAdmin.dash_metric_queries")}
+                            <div style={{ background: c.bgCard, backdropFilter: 'blur(20px)', border: `1px solid ${c.border}`, padding: '1.25rem 1.4rem', borderRadius: '0.9rem', boxShadow: c.cardShadow, position: 'relative', overflow: 'hidden' }}>
+                                <div style={{ position: 'absolute', top: '-6px', right: '-6px', opacity: isLight ? 0.08 : 0.05, color: c.textMain }}><Activity size={76} /></div>
+                                <h3 style={{ margin: 0, color: c.textMuted, fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: 600 }}>
+                                    <Activity size={16} /> {t("superAdmin.dash_metric_queries")}
                                 </h3>
-                                <p style={{ fontSize: '3.5rem', margin: '1rem 0 0 0', fontWeight: 300, color: c.textMain }}>{insights?.total_queries || 0}</p>
+                                <p style={{ fontSize: '2rem', margin: '0.65rem 0 0 0', fontWeight: 600, color: c.textMain, letterSpacing: '-0.5px' }}>{insights?.total_queries || 0}</p>
                             </div>
 
-                            <div style={{ background: isLight ? 'linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, #ffffff 100%)' : 'linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(255, 255, 255, 0.03) 100%)', backdropFilter: 'blur(20px)', border: '1px solid rgba(16, 185, 129, 0.3)', padding: '2.5rem', borderRadius: '1.25rem', boxShadow: c.cardShadow, position: 'relative', overflow: 'hidden' }}>
-                                <div style={{ position: 'absolute', top: '-10px', right: '-10px', opacity: isLight ? 0.12 : 0.08 }}><TrendingUp size={120} color="#10b981" /></div>
-                                <h3 style={{ margin: 0, color: greenText, fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 600 }}>
-                                    <CreditCard size={18} /> Estimasi MRR ({billingOverview?.paid_tenants || 0} Paid)
+                            <div style={{ background: isLight ? 'linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, #ffffff 100%)' : 'linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(255, 255, 255, 0.03) 100%)', backdropFilter: 'blur(20px)', border: '1px solid rgba(16, 185, 129, 0.3)', padding: '1.25rem 1.4rem', borderRadius: '0.9rem', boxShadow: c.cardShadow, position: 'relative', overflow: 'hidden' }}>
+                                <div style={{ position: 'absolute', top: '-6px', right: '-6px', opacity: isLight ? 0.12 : 0.08 }}><TrendingUp size={76} color="#10b981" /></div>
+                                <h3 style={{ margin: 0, color: greenText, fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: 600 }}>
+                                    <CreditCard size={16} /> {t('superAdmin.dash_mrr_label', { count: billingOverview?.paid_tenants || 0 })}
                                 </h3>
-                                <p style={{ fontSize: '2.6rem', margin: '1rem 0 0 0', fontWeight: 600, color: c.textMain }}>{formatIDR(billingOverview?.estimated_mrr || 0)}</p>
+                                <p style={{ fontSize: '1.75rem', margin: '0.65rem 0 0 0', fontWeight: 700, color: c.textMain, letterSpacing: '-0.5px' }}>{formatIDR(billingOverview?.estimated_mrr || 0)}</p>
                             </div>
                         </div>
 
                         {/* Charts Section */}
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', gap: '1.5rem', marginBottom: '2rem' }}>
-                            <div style={{ background: c.bgCard, backdropFilter: 'blur(20px)', border: `1px solid ${c.border}`, padding: '2rem', borderRadius: '1.25rem', boxShadow: c.cardShadow }}>
-                                <h3 style={{ margin: '0 0 1.5rem 0', color: c.textMain, fontSize: '1.1rem', fontWeight: 600 }}>{t("superAdmin.dash_chart_time")}</h3>
-                                <div style={{ width: '100%', height: '300px' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.25rem', marginBottom: '1.5rem' }}>
+                            <div style={{ background: c.bgCard, backdropFilter: 'blur(20px)', border: `1px solid ${c.border}`, padding: '1.35rem 1.5rem', borderRadius: '0.9rem', boxShadow: c.cardShadow }}>
+                                <h3 style={{ margin: '0 0 1rem 0', color: c.textMain, fontSize: '0.95rem', fontWeight: 600 }}>{t("superAdmin.dash_chart_time")}</h3>
+                                <div style={{ width: '100%', height: '240px' }}>
                                     <ResponsiveContainer width="100%" height="100%">
                                         <LineChart data={queryData} margin={{ top: 5, right: 20, bottom: 5, left: 0 }}>
                                             <CartesianGrid strokeDasharray="3 3" stroke={c.chartGrid} vertical={false} />
@@ -395,9 +408,9 @@ export default function SuperAdminDashboard() {
                                 </div>
                             </div>
 
-                            <div style={{ background: c.bgCard, backdropFilter: 'blur(20px)', border: `1px solid ${c.border}`, padding: '2rem', borderRadius: '1.25rem', boxShadow: c.cardShadow }}>
-                                <h3 style={{ margin: '0 0 1.5rem 0', color: c.textMain, fontSize: '1.1rem', fontWeight: 600 }}>{t("superAdmin.dash_chart_users")}</h3>
-                                <div style={{ width: '100%', height: '300px' }}>
+                            <div style={{ background: c.bgCard, backdropFilter: 'blur(20px)', border: `1px solid ${c.border}`, padding: '1.35rem 1.5rem', borderRadius: '0.9rem', boxShadow: c.cardShadow }}>
+                                <h3 style={{ margin: '0 0 1rem 0', color: c.textMain, fontSize: '0.95rem', fontWeight: 600 }}>{t("superAdmin.dash_chart_users")}</h3>
+                                <div style={{ width: '100%', height: '240px' }}>
                                     <ResponsiveContainer width="100%" height="100%">
                                         <BarChart data={tenantData} margin={{ top: 5, right: 20, bottom: 5, left: 0 }}>
                                             <CartesianGrid strokeDasharray="3 3" stroke={c.chartGrid} vertical={false} />
@@ -432,7 +445,7 @@ export default function SuperAdminDashboard() {
                                             <tr style={{ borderBottom: `1px solid ${c.border}`, background: c.bgSubtle }}>
                                                 <th style={{ padding: '1rem 1.5rem', color: c.textMuted, fontWeight: 500, fontSize: '0.85rem', textTransform: 'uppercase', letterSpacing: '1px' }}>{t("superAdmin.ten_th_id")}</th>
                                                 <th style={{ padding: '1rem 1.5rem', color: c.textMuted, fontWeight: 500, fontSize: '0.85rem', textTransform: 'uppercase', letterSpacing: '1px' }}>{t("superAdmin.ten_th_name")}</th>
-                                                <th style={{ padding: '1rem 1.5rem', color: c.textMuted, fontWeight: 500, fontSize: '0.85rem', textTransform: 'uppercase', letterSpacing: '1px' }}>Paket</th>
+                                                <th style={{ padding: '1rem 1.5rem', color: c.textMuted, fontWeight: 500, fontSize: '0.85rem', textTransform: 'uppercase', letterSpacing: '1px' }}>{t("superAdmin.ten_th_plan")}</th>
                                                 <th style={{ padding: '1rem 1.5rem', color: c.textMuted, fontWeight: 500, fontSize: '0.85rem', textTransform: 'uppercase', letterSpacing: '1px' }}>{t("superAdmin.ten_th_key")}</th>
                                             </tr>
                                         </thead>
@@ -756,52 +769,52 @@ export default function SuperAdminDashboard() {
                 {/* 5. BILLING & REVENUE TAB */}
                 {activeTab === 'billing' && (
                     <div style={{ animation: 'fadeIn 0.3s ease-out' }}>
-                        <div style={{ marginBottom: '2.5rem' }}>
-                            <h2 style={{ fontSize: '2.2rem', margin: '0 0 0.5rem 0', fontWeight: 300, letterSpacing: '-0.5px', color: c.textMain }}>
-                                Pendapatan & <span style={{fontWeight: 700}}>Transaksi SaaS</span>
+                        <div style={{ marginBottom: '1.5rem' }}>
+                            <h2 style={{ fontSize: '1.65rem', margin: '0 0 0.25rem 0', fontWeight: 400, letterSpacing: '-0.3px', color: c.textMain }}>
+                                {t('superAdmin.bill_title_1')} <span style={{fontWeight: 700}}>{t('superAdmin.bill_title_2')}</span>
                             </h2>
-                            <p style={{ color: c.textMuted, margin: 0 }}>Pantau pertumbuhan bisnis, distribusi paket langganan, dan seluruh transaksi pembayaran simulasi.</p>
+                            <p style={{ color: c.textMuted, margin: 0, fontSize: '0.9rem' }}>{t('superAdmin.bill_desc')}</p>
                         </div>
 
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.5rem', marginBottom: '2.5rem' }}>
-                            <div style={{ background: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.28)', borderRadius: '1rem', padding: '1.75rem' }}>
-                                <div style={{ fontSize: '0.85rem', color: greenText, fontWeight: 600 }}>Total Pendapatan Tercatat</div>
-                                <div style={{ fontSize: '2rem', fontWeight: 700, marginTop: '0.5rem', color: c.textMain }}>{formatIDR(billingOverview?.total_revenue || 0)}</div>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '1rem', marginBottom: '1.75rem' }}>
+                            <div style={{ background: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.28)', borderRadius: '0.9rem', padding: '1.25rem 1.4rem' }}>
+                                <div style={{ fontSize: '0.82rem', color: greenText, fontWeight: 600 }}>{t('superAdmin.bill_total_revenue')}</div>
+                                <div style={{ fontSize: '1.65rem', fontWeight: 700, marginTop: '0.45rem', color: c.textMain }}>{formatIDR(billingOverview?.total_revenue || 0)}</div>
                             </div>
-                            <div style={{ background: 'rgba(59, 130, 246, 0.08)', border: '1px solid rgba(59, 130, 246, 0.28)', borderRadius: '1rem', padding: '1.75rem' }}>
-                                <div style={{ fontSize: '0.85rem', color: c.accentText, fontWeight: 600 }}>Estimasi MRR Aktif</div>
-                                <div style={{ fontSize: '2rem', fontWeight: 700, marginTop: '0.5rem', color: c.textMain }}>{formatIDR(billingOverview?.estimated_mrr || 0)}</div>
+                            <div style={{ background: 'rgba(59, 130, 246, 0.08)', border: '1px solid rgba(59, 130, 246, 0.28)', borderRadius: '0.9rem', padding: '1.25rem 1.4rem' }}>
+                                <div style={{ fontSize: '0.82rem', color: c.accentText, fontWeight: 600 }}>{t('superAdmin.bill_estimated_mrr')}</div>
+                                <div style={{ fontSize: '1.65rem', fontWeight: 700, marginTop: '0.45rem', color: c.textMain }}>{formatIDR(billingOverview?.estimated_mrr || 0)}</div>
                             </div>
-                            <div style={{ background: 'rgba(168, 85, 247, 0.08)', border: '1px solid rgba(168, 85, 247, 0.28)', borderRadius: '1rem', padding: '1.75rem' }}>
-                                <div style={{ fontSize: '0.85rem', color: purpleText, fontWeight: 600 }}>Tenant Paket Berbayar</div>
-                                <div style={{ fontSize: '2rem', fontWeight: 700, marginTop: '0.5rem', color: c.textMain }}>{billingOverview?.paid_tenants || 0} Tenant</div>
+                            <div style={{ background: 'rgba(168, 85, 247, 0.08)', border: '1px solid rgba(168, 85, 247, 0.28)', borderRadius: '0.9rem', padding: '1.25rem 1.4rem' }}>
+                                <div style={{ fontSize: '0.82rem', color: purpleText, fontWeight: 600 }}>{t('superAdmin.bill_paid_tenants')}</div>
+                                <div style={{ fontSize: '1.65rem', fontWeight: 700, marginTop: '0.45rem', color: c.textMain }}>{billingOverview?.paid_tenants || 0} {t('superAdmin.bill_tenant_unit')}</div>
                             </div>
-                            <div style={{ background: c.bgCard, border: `1px solid ${c.border}`, borderRadius: '1rem', padding: '1.75rem', boxShadow: c.cardShadow }}>
-                                <div style={{ fontSize: '0.85rem', color: c.textBody, fontWeight: 600 }}>Total Transaksi Checkout</div>
-                                <div style={{ fontSize: '2rem', fontWeight: 700, marginTop: '0.5rem', color: c.textMain }}>{billingOverview?.total_transactions || 0}</div>
+                            <div style={{ background: c.bgCard, border: `1px solid ${c.border}`, borderRadius: '0.9rem', padding: '1.25rem 1.4rem', boxShadow: c.cardShadow }}>
+                                <div style={{ fontSize: '0.82rem', color: c.textBody, fontWeight: 600 }}>{t('superAdmin.bill_total_tx')}</div>
+                                <div style={{ fontSize: '1.65rem', fontWeight: 700, marginTop: '0.45rem', color: c.textMain }}>{billingOverview?.total_transactions || 0}</div>
                             </div>
                         </div>
 
                         <div style={{ background: c.bgCard, border: `1px solid ${c.border}`, borderRadius: '1rem', overflow: 'hidden', boxShadow: c.cardShadow }}>
                             <div style={{ padding: '1.25rem 1.5rem', borderBottom: `1px solid ${c.border}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: c.bgSubtle }}>
-                                <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 600, color: c.textMain }}>Log Transaksi Global</h3>
-                                <span style={{ fontSize: '0.8rem', color: c.textMuted }}>{billingOverview?.transactions?.length || 0} entri</span>
+                                <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 600, color: c.textMain }}>{t('superAdmin.bill_tx_log_title')}</h3>
+                                <span style={{ fontSize: '0.8rem', color: c.textMuted }}>{t('superAdmin.bill_tx_entries', { count: billingOverview?.transactions?.length || 0 })}</span>
                             </div>
                             {(!billingOverview?.transactions || billingOverview.transactions.length === 0) ? (
                                 <div style={{ padding: '3rem', textAlign: 'center', color: c.textMuted }}>
-                                    Belum ada transaksi checkout yang tercatat.
+                                    {t('superAdmin.bill_tx_empty')}
                                 </div>
                             ) : (
                                 <div style={{ overflowX: 'auto' }}>
                                     <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.9rem' }}>
                                         <thead>
                                             <tr style={{ background: c.bgSubtle, borderBottom: `1px solid ${c.border}` }}>
-                                                <th style={{ padding: '1rem 1.25rem', color: c.textMuted }}>Invoice</th>
-                                                <th style={{ padding: '1rem 1.25rem', color: c.textMuted }}>Perusahaan / Tenant</th>
-                                                <th style={{ padding: '1rem 1.25rem', color: c.textMuted }}>Paket</th>
-                                                <th style={{ padding: '1rem 1.25rem', color: c.textMuted }}>Metode</th>
-                                                <th style={{ padding: '1rem 1.25rem', color: c.textMuted }}>Nominal</th>
-                                                <th style={{ padding: '1rem 1.25rem', color: c.textMuted }}>Status</th>
+                                                <th style={{ padding: '1rem 1.25rem', color: c.textMuted }}>{t('superAdmin.bill_th_invoice')}</th>
+                                                <th style={{ padding: '1rem 1.25rem', color: c.textMuted }}>{t('superAdmin.bill_th_company')}</th>
+                                                <th style={{ padding: '1rem 1.25rem', color: c.textMuted }}>{t('superAdmin.bill_th_plan')}</th>
+                                                <th style={{ padding: '1rem 1.25rem', color: c.textMuted }}>{t('superAdmin.bill_th_method')}</th>
+                                                <th style={{ padding: '1rem 1.25rem', color: c.textMuted }}>{t('superAdmin.bill_th_amount')}</th>
+                                                <th style={{ padding: '1rem 1.25rem', color: c.textMuted }}>{t('superAdmin.bill_th_status')}</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -990,6 +1003,7 @@ export default function SuperAdminDashboard() {
                 }
             }
         `}</style>
+        <ProfileModal isOpen={profileOpen} onClose={() => setProfileOpen(false)} />
     </div>
   )
 }
