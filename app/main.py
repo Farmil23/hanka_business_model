@@ -20,8 +20,9 @@ from pydantic import BaseModel
 from typing import Optional
 
 # Import the new routers
-from app.routers import auth, admin, files
+from app.routers import auth, admin, files, billing
 from app.routers.admin import get_current_user
+from app.services.billing.plans import check_tenant_quota
 
 app = FastAPI(title="Enterprise Agentic RAG API")
 
@@ -41,6 +42,7 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(admin.router)
 app.include_router(files.router)
+app.include_router(billing.router)
 
 class QueryRequest(BaseModel):
     q: str
@@ -62,6 +64,9 @@ def query(request: QueryRequest, user: dict = Depends(get_current_user)):
     thread_id = request.thread_id
     username = user["username"]
     tenant_id = user["tenant_id"] # Extract from JWT safely
+    
+    # Enforce plan query quota
+    check_tenant_quota(tenant_id, "queries")
     
     initial_state = {
         "messages": [{
@@ -192,7 +197,7 @@ if os.path.isdir("frontend/dist/assets"):
 @app.api_route("/{path_name:path}", methods=["GET"])
 async def catch_all(path_name: str):
     # If the user tries to hit an API route that doesn't exist, don't return HTML
-    if path_name.startswith("api/") or path_name in ["query", "graph", "chat/threads"] or path_name.startswith("history/"):
+    if path_name.startswith("api/") or path_name in ["query", "graph", "chat/threads"] or path_name.startswith(("history/", "billing/")):
         raise HTTPException(status_code=404, detail="API endpoint not found")
     
     # Try to return the exact file if it exists (e.g. favicon.ico, vite.svg)
@@ -205,4 +210,4 @@ async def catch_all(path_name: str):
     if os.path.isfile(index_path):
         return FileResponse(index_path)
     else:
-        return {"message": "Enterprise Agentic RAG Backend is running, but frontend/dist/index.html is missing. Run 'npm run build' in the frontend folder."}
+        return {"message": "Enterprise Agentic RAG Backend is running, but frontend/dist/index.html is missing. Run 'npm run build' in the frontend folder."}

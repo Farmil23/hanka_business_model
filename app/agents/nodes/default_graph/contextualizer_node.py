@@ -80,6 +80,8 @@ def contextualizer_node(state: AgentState):
             standalone_query: str = Field(description="HANYA berisi pertanyaan yang sudah ditulis ulang secara utuh, tanpa kalimat pengantar apapun, tanpa menghilangkan instruksi asli.")
 
         llm = get_robust_llm(temperature=0, is_fast=True)
+        if llm is None:
+            return {"contextualized_query": user_message}
 
         structured_llm = llm.with_structured_output(ContextualizedOutput)
         chain = prompt | structured_llm

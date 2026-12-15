@@ -3,8 +3,15 @@ from app.services.llm_gateway import get_robust_llm
 import logfire
 import time
 
-# Memanggil LLM Gateway
-llm = get_robust_llm(temperature=0, is_fast=True)
+# Lazy initialization
+_llm = None
+
+
+def _get_planner_llm():
+    global _llm
+    if _llm is None:
+        _llm = get_robust_llm(temperature=0, is_fast=True)
+    return _llm
 
 def planner_node ( state: AgentState):
     """
@@ -41,7 +48,12 @@ def planner_node ( state: AgentState):
     """
     
     with logfire.span("🧠 Planner Decision"):
-        decision = llm.invoke(prompt).content.strip()
+        llm = _get_planner_llm()
+        if llm is None:
+            greetings = {"halo", "hai", "hi", "hello", "terima kasih", "makasih", "thanks", "ok", "oke"}
+            decision = "CONVERSATIONAL" if user_message.strip().lower() in greetings else (state.get("contextualized_query") or user_message)
+        else:
+            decision = llm.invoke(prompt).content.strip()
         logfire.info(f"Intent identified: {decision}")
     
     if "conversational" in decision.lower() or decision.strip() == "":

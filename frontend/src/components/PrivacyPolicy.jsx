@@ -2,6 +2,8 @@ import React, { useEffect } from 'react'
 import { ArrowLeft, Shield, Lock, Server } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { useTheme } from '../context/ThemeContext'
+import ThemeToggle from './ThemeToggle'
 
 const content = {
     en: {
@@ -73,6 +75,7 @@ const content = {
 export default function PrivacyPolicy() {
     const navigate = useNavigate()
     const { i18n } = useTranslation()
+    const { c } = useTheme()
     const t = content[i18n.language.startsWith('id') ? 'id' : 'en']
 
     useEffect(() => {
@@ -80,27 +83,26 @@ export default function PrivacyPolicy() {
     }, [])
 
     return (
-        <div style={{ backgroundColor: '#05070f', color: '#fff', fontFamily: 'Inter, sans-serif', minHeight: '100vh', padding: '0 1rem' }}>
-            <header style={{ maxWidth: '1000px', margin: '0 auto', padding: '2rem 0', display: 'flex', alignItems: 'center' }}>
+        <div style={{ backgroundColor: c.bgAdmin, color: c.textMain, fontFamily: 'Inter, sans-serif', minHeight: '100vh', padding: '0 1rem', transition: 'background-color 0.25s, color 0.25s' }}>
+            <header style={{ maxWidth: '1000px', margin: '0 auto', padding: '2rem 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <button 
                     onClick={() => navigate('/')} 
-                    style={{ background: 'transparent', border: 'none', color: '#a1a1aa', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.9rem', padding: '0.5rem 1rem 0.5rem 0', transition: 'color 0.2s' }}
-                    onMouseOver={e=>e.currentTarget.style.color='#fff'}
-                    onMouseOut={e=>e.currentTarget.style.color='#a1a1aa'}
+                    style={{ background: 'transparent', border: 'none', color: c.textMuted, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.9rem', padding: '0.5rem 1rem 0.5rem 0', transition: 'color 0.2s' }}
                 >
                     <ArrowLeft size={16} /> {t.back}
                 </button>
+                <ThemeToggle />
             </header>
 
             <main style={{ maxWidth: '800px', margin: '0 auto', padding: '2rem 0 6rem 0' }}>
-                <h1 style={{ fontSize: '3rem', fontWeight: 300, letterSpacing: '-1px', margin: '0 0 1rem 0' }}>{t.title_1} <span style={{fontWeight: 700}}>{t.title_2}</span></h1>
-                <p style={{ color: '#a1a1aa', fontSize: '1.1rem', marginBottom: '3rem' }}>{t.updated}</p>
+                <h1 style={{ fontSize: '3rem', fontWeight: 300, letterSpacing: '-1px', margin: '0 0 1rem 0', color: c.textMain }}>{t.title_1} <span style={{fontWeight: 700}}>{t.title_2}</span></h1>
+                <p style={{ color: c.textMuted, fontSize: '1.1rem', marginBottom: '3rem' }}>{t.updated}</p>
 
-                <div style={{ background: 'rgba(59, 130, 246, 0.05)', border: '1px solid rgba(59, 130, 246, 0.2)', padding: '1.5rem', borderRadius: '1rem', marginBottom: '3rem', display: 'flex', alignItems: 'flex-start', gap: '1.5rem' }}>
+                <div style={{ background: c.accentSoftBg, border: '1px solid rgba(59, 130, 246, 0.25)', padding: '1.5rem', borderRadius: '1rem', marginBottom: '3rem', display: 'flex', alignItems: 'flex-start', gap: '1.5rem' }}>
                     <Shield size={32} color="#3b82f6" style={{ flexShrink: 0, marginTop: '0.25rem' }} />
                     <div>
-                        <h3 style={{ margin: '0 0 0.5rem 0', fontSize: '1.2rem', color: '#60a5fa' }}>{t.box_title}</h3>
-                        <p style={{ margin: 0, color: '#d4d4d8', lineHeight: 1.6 }}>{t.box_desc}</p>
+                        <h3 style={{ margin: '0 0 0.5rem 0', fontSize: '1.2rem', color: c.accentText }}>{t.box_title}</h3>
+                        <p style={{ margin: 0, color: c.textBody, lineHeight: 1.6 }}>{t.box_desc}</p>
                     </div>
                 </div>
 
@@ -124,9 +126,9 @@ export default function PrivacyPolicy() {
                         <li>{t.li3_3}</li>
                     </ul>
 
-                    <div style={{ background: 'rgba(255, 255, 255, 0.03)', padding: '1.5rem', borderRadius: '1rem', margin: '2rem 0', display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                    <div style={{ background: c.bgCard, border: `1px solid ${c.border}`, padding: '1.5rem', borderRadius: '1rem', margin: '2rem 0', display: 'flex', alignItems: 'center', gap: '1rem' }}>
                         <Lock size={24} color="#a855f7" />
-                        <p style={{ margin: 0, color: '#e4e4e7' }}>{t.box2}</p>
+                        <p style={{ margin: 0, color: c.textBody }}>{t.box2}</p>
                     </div>
 
                     <h2>{t.h4}</h2>
@@ -151,18 +153,18 @@ export default function PrivacyPolicy() {
             <style>{`
                 .legal-content h2 {
                     font-size: 1.5rem;
-                    color: #fff;
+                    color: ${c.textMain};
                     margin: 2.5rem 0 1rem 0;
                     font-weight: 600;
                 }
                 .legal-content p {
-                    color: #a1a1aa;
+                    color: ${c.textMuted};
                     line-height: 1.7;
                     margin-bottom: 1.25rem;
                     font-size: 1.05rem;
                 }
                 .legal-content ul {
-                    color: #a1a1aa;
+                    color: ${c.textMuted};
                     line-height: 1.7;
                     margin-bottom: 1.25rem;
                     font-size: 1.05rem;
@@ -172,7 +174,7 @@ export default function PrivacyPolicy() {
                     margin-bottom: 0.5rem;
                 }
                 .legal-content strong {
-                    color: #e4e4e7;
+                    color: ${c.textMain};
                 }
             `}</style>
         </div>

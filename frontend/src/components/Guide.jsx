@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { ArrowLeft, BookOpen, MessageSquare, UploadCloud, Shield, CheckCircle, Lightbulb, X, FileText } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { useTheme } from '../context/ThemeContext';
+import ThemeToggle from './ThemeToggle';
 
 const content = {
     en: {
@@ -136,6 +138,7 @@ export default function Guide() {
     const navigate = useNavigate();
     const [activeSection, setActiveSection] = useState('intro');
     const { i18n } = useTranslation();
+    const { c } = useTheme();
     const t = content[i18n.language.startsWith('id') ? 'id' : 'en'];
 
     const sections = [
@@ -148,27 +151,26 @@ export default function Guide() {
     ];
 
     return (
-        <div style={{ minHeight: '100vh', backgroundColor: '#09090b', color: '#fff', fontFamily: 'Inter, sans-serif', display: 'flex', flexDirection: 'column' }}>
+        <div style={{ minHeight: '100vh', backgroundColor: c.bgChat, color: c.textMain, fontFamily: 'Inter, sans-serif', display: 'flex', flexDirection: 'column', transition: 'background-color 0.25s, color 0.25s' }}>
             <header style={{ 
-                position: 'sticky', top: 0, zIndex: 10, background: 'rgba(9,9,11,0.8)', 
-                backdropFilter: 'blur(12px)', borderBottom: '1px solid rgba(255,255,255,0.05)',
-                padding: '1.5rem 2rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between'
+                position: 'sticky', top: 0, zIndex: 10, background: c.navBg, 
+                backdropFilter: 'blur(12px)', borderBottom: `1px solid ${c.border}`,
+                padding: '1.25rem 2rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between'
             }}>
                 <button 
                     onClick={() => navigate('/')} 
-                    style={{ background: 'transparent', border: 'none', color: '#a1a1aa', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.95rem', transition: 'color 0.2s' }}
-                    onMouseOver={e=>e.currentTarget.style.color='#fff'}
-                    onMouseOut={e=>e.currentTarget.style.color='#a1a1aa'}
+                    style={{ background: 'transparent', border: 'none', color: c.textMuted, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.95rem', transition: 'color 0.2s' }}
                 >
                     <ArrowLeft size={18} /> {t.back}
                 </button>
+                <ThemeToggle />
             </header>
 
             <div style={{ display: 'flex', flex: 1, maxWidth: '1200px', width: '100%', margin: '0 auto', padding: '2rem' }}>
                 <aside style={{ width: '250px', position: 'sticky', top: '100px', height: 'max-content', paddingRight: '2rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                     <div style={{ marginBottom: '2rem' }}>
-                        <h1 style={{ fontSize: '1.5rem', fontWeight: 300, margin: '0 0 0.5rem 0', letterSpacing: '-0.5px' }}>{t.title_1} <span style={{fontWeight: 700}}>{t.title_2}</span></h1>
-                        <p style={{ color: '#a1a1aa', fontSize: '0.85rem', margin: 0 }}>{t.desc}</p>
+                        <h1 style={{ fontSize: '1.5rem', fontWeight: 300, margin: '0 0 0.5rem 0', letterSpacing: '-0.5px', color: c.textMain }}>{t.title_1} <span style={{fontWeight: 700}}>{t.title_2}</span></h1>
+                        <p style={{ color: c.textMuted, fontSize: '0.85rem', margin: 0 }}>{t.desc}</p>
                     </div>
                     {sections.map(sec => (
                         <a 
@@ -177,8 +179,8 @@ export default function Guide() {
                             onClick={() => setActiveSection(sec.id)}
                             style={{ 
                                 display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.75rem 1rem', 
-                                color: activeSection === sec.id ? '#fff' : '#a1a1aa', 
-                                background: activeSection === sec.id ? 'rgba(255,255,255,0.05)' : 'transparent',
+                                color: activeSection === sec.id ? c.textMain : c.textMuted, 
+                                background: activeSection === sec.id ? c.bgSubtle : 'transparent',
                                 borderRadius: '0.5rem', textDecoration: 'none', fontSize: '0.95rem', fontWeight: 500,
                                 transition: 'all 0.2s'
                             }}
@@ -188,7 +190,7 @@ export default function Guide() {
                     ))}
                 </aside>
 
-                <main style={{ flex: 1, paddingLeft: '3rem', borderLeft: '1px solid rgba(255,255,255,0.05)' }}>
+                <main style={{ flex: 1, paddingLeft: '3rem', borderLeft: `1px solid ${c.border}` }}>
                     <div style={{ maxWidth: '700px' }}>
                         
                         {/* Intro Section */}
@@ -351,6 +353,12 @@ export default function Guide() {
                     </div>
                 </main>
             </div>
+            <style>{`
+                main p { color: ${c.textMuted} !important; }
+                main h3, main h4 { color: ${c.textMain} !important; }
+                main li { color: ${c.textBody} !important; }
+                main hr { border-top-color: ${c.border} !important; }
+            `}</style>
         </div>
     );
 }

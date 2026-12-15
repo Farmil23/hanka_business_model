@@ -10,6 +10,7 @@ from qdrant_client.http import models
 
 from app.config import settings
 from app.services.retrieval.embedding import embed_texts, get_embedding_dim
+from app.services.retrieval.qdrant_service import get_qdrant_client
 from app.ingestion.loaders.pdf import parse_pdf
 from app.ingestion.loaders.html import parse_html
 from app.ingestion.loaders.text import parse_text
@@ -20,11 +21,6 @@ if os.getenv("LOGFIRE_TOKEN"):
     logfire.configure(service_name="enterprise-ingestion-service")
 
 PROCESSED_DATA_DIR = "processed_data"
-
-qdrant_client = QdrantClient(
-    url = settings.QDRANT_CLUSTER_ENDPOINT,
-    api_key = settings.QDRANT_API_KEY,
-)
 
 def save_processed_locally(data: dict, source_type: str, filename: str, tenant_id: str = "default") -> str:
     """ Berfungsi untuk menyimpan data sebagai JSON dalam processed_data/<tenant_id>/<source_type>/."""
@@ -37,7 +33,8 @@ def save_processed_locally(data: dict, source_type: str, filename: str, tenant_i
     return dest
 
 def ensure_collection(name: str):
-    if name and not qdrant_client.collection_exists(name):
+    qdrant_client = get_qdrant_client()
+    if qdrant_client and name and not qdrant_client.collection_exists(name):
         dim = get_embedding_dim()
         qdrant_client.create_collection(
             collection_name=name,
@@ -87,33 +84,37 @@ def process_file(file_path: str, filename: str, source_type: str, tenant_id: str
             target_collection = f"{tenant_id}_knowledge" if tenant_id and tenant_id != "default" else settings.QDRANT_COLLECTION
             target_cache = f"{tenant_id}_cache" if tenant_id and tenant_id != "default" else getattr(settings, "QDRANT_COLLECTION_CACHE_NAME", None)
             
-            # Ensure collections exist before trying to index
-            ensure_collection(target_collection)
-            ensure_collection(target_cache)
-            
-            # EMBED
-            with logfire.span("Vectorizing and Indexing"):
-                embeddings = embed_texts(chunks)
-                points = [
-                    models.PointStruct(
-                        id = str(uuid.uuid4()),
-                        vector = vector,
-                        payload={
-                            "text": chunk, 
-                            "source" : filename,
-                            "source_type" : source_type,
-                            "tenant_id": tenant_id
-                        },
+            qdrant_client = get_qdrant_client()
+            if qdrant_client and settings.OPENAI_API_KEY:
+                # Ensure collections exist before trying to index
+                ensure_collection(target_collection)
+                ensure_collection(target_cache)
+                
+                # EMBED
+                with logfire.span("Vectorizing and Indexing"):
+                    embeddings = embed_texts(chunks)
+                    points = [
+                        models.PointStruct(
+                            id = str(uuid.uuid4()),
+                            vector = vector,
+                            payload={
+                                "text": chunk, 
+                                "source" : filename,
+                                "source_type" : source_type,
+                                "tenant_id": tenant_id
+                            },
+                        )
+                        for chunk, vector in zip(chunks, embeddings)
+                    ]
+                    
+                    qdrant_client.upsert(
+                        collection_name=target_collection,
+                        points=points
                     )
-                    for chunk, vector in zip(chunks, embeddings)
-                ]
-                
-                qdrant_client.upsert(
-                    collection_name=target_collection,
-                    points=points
-                )
-                
-                logfire.info(f"Indexed {len(points)} points to Qdrant collection {target_collection} from {filename}")
+                    
+                    logfire.info(f"Indexed {len(points)} points to Qdrant collection {target_collection} from {filename}")
+            else:
+                logfire.info(f"🧪 [Prototype Mode] Skipping Qdrant indexing; saved chunks locally to {local_path}")
         except Exception as e:
             logfire.error(f"Failed to process {filename} : {e}")
 
@@ -135,7 +136,8 @@ def run_universal_ingestion(base_dir: str, explicit_source_type: str = None, wip
         target_collection = f"{tenant_id}_knowledge" if tenant_id and tenant_id != "default" else settings.QDRANT_COLLECTION
         target_cache = f"{tenant_id}_cache" if tenant_id and tenant_id != "default" else getattr(settings, "QDRANT_COLLECTION_CACHE_NAME", None)
 
-        if wipe and qdrant_client.collection_exists(target_collection):
+        qdrant_client = get_qdrant_client()
+        if wipe and qdrant_client and qdrant_client.collection_exists(target_collection):
             qdrant_client.delete_collection(target_collection)
             logfire.info(f"Wiped existing collection: {target_collection}")
             

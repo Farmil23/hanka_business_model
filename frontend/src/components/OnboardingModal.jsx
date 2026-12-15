@@ -2,11 +2,13 @@ import { useState, useEffect } from 'react';
 import { X, BookOpen, MessageSquare, FolderOpen, ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { useTheme } from '../context/ThemeContext';
 
 export default function OnboardingModal({ userName, tenantName, isDemo }) {
     const [isOpen, setIsOpen] = useState(false);
     const navigate = useNavigate();
     const { t, i18n } = useTranslation();
+    const { c } = useTheme();
 
     useEffect(() => {
         // Cek apakah user sudah pernah melihat onboarding ini
@@ -46,12 +48,13 @@ export default function OnboardingModal({ userName, tenantName, isDemo }) {
             animation: 'fadeIn 0.3s ease-out'
         }}>
             <div className="onboarding-modal-content" style={{
-                background: '#18181b', // Zn 900
+                background: c.bgModalCard,
+                color: c.textMain,
                 width: '90%',
                 maxWidth: '600px',
                 borderRadius: '1rem',
-                border: '1px solid rgba(255,255,255,0.1)',
-                boxShadow: '0 25px 50px -12px rgba(0,0,0,0.5)',
+                border: `1px solid ${c.border}`,
+                boxShadow: '0 25px 50px -12px rgba(0,0,0,0.4)',
                 overflow: 'hidden',
                 position: 'relative',
                 animation: 'slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1)'
@@ -102,18 +105,18 @@ export default function OnboardingModal({ userName, tenantName, isDemo }) {
 
                 {/* Content */}
                 <div style={{ padding: '2rem' }}>
-                    <h2 style={{ margin: '0 0 0.5rem 0', fontSize: '1.5rem', color: '#fff', fontWeight: 600 }}>
+                    <h2 style={{ margin: '0 0 0.5rem 0', fontSize: '1.5rem', color: c.textMain, fontWeight: 600 }}>
                         {t('onboarding.welcome')}
                     </h2>
                     {isDemo ? (
-                        <p style={{ margin: '0 0 2rem 0', color: '#a1a1aa', lineHeight: 1.6, fontSize: '0.95rem' }}>
+                        <p style={{ margin: '0 0 2rem 0', color: c.textMuted, lineHeight: 1.6, fontSize: '0.95rem' }}>
                             {i18n.language.startsWith('id') 
                                 ? "Selamat datang di Sesi Demo Langsung! Anda saat ini menggunakan akun terisolasi di tenant Demo. Anda dapat mengeksplorasi dokumen yang telah kami sediakan."
                                 : "Welcome to the Live Demo Session! You are currently using an isolated account in the Demo tenant. You can explore the pre-loaded documents."}
                         </p>
                     ) : (
-                        <p style={{ margin: '0 0 2rem 0', color: '#a1a1aa', lineHeight: 1.6, fontSize: '0.95rem' }}>
-                            {t('onboarding.connected_to')} <strong style={{ color: '#fff' }}>{tenantName || 'Anda'}</strong>. 
+                        <p style={{ margin: '0 0 2rem 0', color: c.textMuted, lineHeight: 1.6, fontSize: '0.95rem' }}>
+                            {t('onboarding.connected_to')} <strong style={{ color: c.textMain }}>{tenantName || 'Anda'}</strong>. 
                             {t('onboarding.desc')}
                         </p>
                     )}
@@ -124,12 +127,12 @@ export default function OnboardingModal({ userName, tenantName, isDemo }) {
                                 <MessageSquare size={20} />
                             </div>
                             <div>
-                                <h4 style={{ margin: '0 0 0.25rem 0', color: '#e4e4e7', fontSize: '1rem' }}>
+                                <h4 style={{ margin: '0 0 0.25rem 0', color: c.textMain, fontSize: '1rem' }}>
                                     {isDemo 
                                         ? (i18n.language.startsWith('id') ? "Coba Mulai Obrolan Baru" : "Try Creating a New Chat") 
                                         : t('onboarding.f1_title')}
                                 </h4>
-                                <p style={{ margin: 0, color: '#a1a1aa', fontSize: '0.85rem', lineHeight: 1.5 }}>
+                                <p style={{ margin: 0, color: c.textMuted, fontSize: '0.85rem', lineHeight: 1.5 }}>
                                     {isDemo 
                                         ? (i18n.language.startsWith('id') ? "Buat chat baru di panel kiri dan mulailah menanyakan informasi seputar data perusahaan simulasi ini." : "Create a new chat in the left panel and start asking for information about this simulated company data.") 
                                         : t('onboarding.f1_desc')}
@@ -142,12 +145,12 @@ export default function OnboardingModal({ userName, tenantName, isDemo }) {
                                 <FolderOpen size={20} />
                             </div>
                             <div>
-                                <h4 style={{ margin: '0 0 0.25rem 0', color: '#e4e4e7', fontSize: '1rem' }}>
+                                <h4 style={{ margin: '0 0 0.25rem 0', color: c.textMain, fontSize: '1rem' }}>
                                     {isDemo 
                                         ? (i18n.language.startsWith('id') ? "Eksplorasi Knowledge Base" : "Explore Knowledge Base") 
                                         : t('onboarding.f2_title')}
                                 </h4>
-                                <p style={{ margin: 0, color: '#a1a1aa', fontSize: '0.85rem', lineHeight: 1.5 }}>
+                                <p style={{ margin: 0, color: c.textMuted, fontSize: '0.85rem', lineHeight: 1.5 }}>
                                     {isDemo 
                                         ? (i18n.language.startsWith('id') ? "Sebagai pengguna demo, Anda tidak dapat mengunggah dokumen baru, namun Anda bisa melihat daftar dokumen yang telah dipelajari AI di menu Knowledge Base." : "As a demo user, you cannot upload new documents, but you can view the list of documents the AI has learned in the Knowledge Base menu.") 
                                         : t('onboarding.f2_desc')}
@@ -185,8 +188,8 @@ export default function OnboardingModal({ userName, tenantName, isDemo }) {
                                 flex: 1,
                                 padding: '0.75rem',
                                 background: 'transparent',
-                                border: '1px solid rgba(255,255,255,0.2)',
-                                color: '#e4e4e7',
+                                border: `1px solid ${c.borderStrong}`,
+                                color: c.textMain,
                                 borderRadius: '0.5rem',
                                 fontWeight: 600,
                                 cursor: 'pointer',
@@ -196,8 +199,6 @@ export default function OnboardingModal({ userName, tenantName, isDemo }) {
                                 gap: '0.5rem',
                                 transition: 'all 0.2s'
                             }}
-                            onMouseOver={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.05)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.3)' }}
-                            onMouseOut={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.2)' }}
                         >
                             <BookOpen size={18} /> {t('onboarding.btn_guide')}
                         </button>

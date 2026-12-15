@@ -1,8 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
 from pydantic import BaseModel
+from typing import Optional
 import bcrypt
 from app.services.auth.client_manager import get_db_connection, get_password_hash
 from app.services.auth.jwt_handler import create_access_token
+from app.services.billing.plans import activate_tenant_plan, get_plan_spec
 from app.config import settings
 import uuid
 
@@ -12,8 +14,11 @@ class RegisterRequest(BaseModel):
     username: str
     password: str
     tenant_id: str
-    tenant_name: str = None
+    tenant_name: Optional[str] = None
+    email: Optional[str] = None
     role: str = "regular_user"
+    plan_id: Optional[str] = "starter"
+    billing_cycle: Optional[str] = "monthly"
 
 class LoginRequest(BaseModel):
     username: str
@@ -35,15 +40,22 @@ def register(request: RegisterRequest, background_tasks: BackgroundTasks):
                 
                 # Check if tenant exists
                 cur.execute("SELECT id FROM tenants WHERE id = %s", (request.tenant_id,))
-                if not cur.fetchone():
+                existing_tenant = cur.fetchone()
+                initial_status = "pending"
+                created_new_tenant = False
+                if not existing_tenant:
                     if request.role == "tenant_admin":
-                        import uuid
                         api_key = f"sk-rag-{uuid.uuid4().hex}"
                         t_name = request.tenant_name if request.tenant_name else request.tenant_id
+                        spec = get_plan_spec(request.plan_id or "starter")
+                        cycle = "yearly" if request.billing_cycle == "yearly" else "monthly"
                         cur.execute(
-                            "INSERT INTO tenants (id, name, api_key) VALUES (%s, %s, %s)",
-                            (request.tenant_id, t_name, api_key)
+                            "INSERT INTO tenants (id, name, api_key, plan_id, billing_cycle, subscription_status) VALUES (%s, %s, %s, %s, %s, %s)",
+                            (request.tenant_id, t_name, api_key, spec["id"], cycle, "active")
                         )
+                        # Brand-new workspace owner can log into their dashboard right away
+                        initial_status = "approved"
+                        created_new_tenant = True
                     else:
                         raise HTTPException(status_code=400, detail="Tenant ID does not exist")
                 
@@ -53,19 +65,33 @@ def register(request: RegisterRequest, background_tasks: BackgroundTasks):
                 if is_local:
                     cur.execute(
                         "INSERT INTO users (username, password_hash, tenant_id, role, status) VALUES (%s, %s, %s, %s, %s)",
-                        (request.username, hashed_pwd, request.tenant_id, request.role, "pending")
+                        (request.username, hashed_pwd, request.tenant_id, request.role, initial_status)
                     )
                     new_user_id = cur.lastrowid
                 else:
                     cur.execute(
                         "INSERT INTO users (username, password_hash, tenant_id, role, status) VALUES (%s, %s, %s, %s, %s) RETURNING id",
-                        (request.username, hashed_pwd, request.tenant_id, request.role, "pending")
+                        (request.username, hashed_pwd, request.tenant_id, request.role, initial_status)
                     )
                     new_user_id = cur.fetchone()[0]
+
+                if created_new_tenant:
+                    # Link any pre-signup checkout transaction by email to the finalized tenant_id
+                    if request.email:
+                        cur.execute(
+                            "UPDATE transactions SET tenant_id = %s WHERE email = %s",
+                            (request.tenant_id, request.email)
+                        )
                 
-                # In-app notification logic can be handled here or simply polled by admin dashboard
-                
-        return {"message": "Registration successful. Please wait for an admin to approve your account.", "user_id": new_user_id}
+        if created_new_tenant:
+            activate_tenant_plan(request.tenant_id, request.plan_id or "starter", request.billing_cycle or "monthly")
+
+        msg = (
+            "Workspace created and account activated! You can log in now."
+            if initial_status == "approved"
+            else "Registration successful. Please wait for an admin to approve your account."
+        )
+        return {"message": msg, "user_id": new_user_id, "status": initial_status, "tenant_id": request.tenant_id}
     except HTTPException as e:
         raise e
     except Exception as e:

@@ -1,5 +1,6 @@
 import logfire
 import time
+from app.config import settings
 from app.agents.state import AgentState
 from app.services.retrieval.qdrant_service import search_enterprise_knowledge
 from app.services.retrieval.ranking_service import rerank_documents
@@ -19,9 +20,12 @@ def retrieve_node(state: AgentState):
         raw_results = search_enterprise_knowledge(query, limit=15, tenant_id=tenant_id)
         logfire.info(f"Retrieved {len(raw_results)} candidates from Vector DB")
         
-        with logfire.span("⚖️ Semantic Reranking"):
-            reranked_docs = rerank_documents(query, raw_results, top_n=5)
-            logfire.info("Reranking complete. Kept top 5 most relevant chunks.")
+        if settings.is_prototype_mode:
+            reranked_docs = raw_results[:5]
+        else:
+            with logfire.span("⚖️ Semantic Reranking"):
+                reranked_docs = rerank_documents(query, raw_results, top_n=5)
+                logfire.info("Reranking complete. Kept top 5 most relevant chunks.")
             
         formatted_docs = []
         for doc in reranked_docs:

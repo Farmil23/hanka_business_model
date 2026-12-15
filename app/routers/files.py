@@ -15,6 +15,7 @@ def get_current_user(authorization: str = Header(...)):
         raise HTTPException(status_code=401, detail="Invalid token")
     return user
 
+@router.get("")
 @router.get("/")
 def get_tenant_files(user: dict = Depends(get_current_user)):
     try:

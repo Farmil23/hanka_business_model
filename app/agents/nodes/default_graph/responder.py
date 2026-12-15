@@ -4,14 +4,57 @@ import logfire
 import time
 from pydantic import BaseModel, Field
 
-# Memanggil LLM Gateway
-llm = get_robust_llm(temperature=0)
+# Lazy initialization so startup succeeds even without API keys in prototype mode
+_structured_llm = None
+
+
+def _get_structured_llm():
+    global _structured_llm
+    if _structured_llm is None:
+        llm = get_robust_llm(temperature=0)
+        if llm is not None:
+            _structured_llm = llm.with_structured_output(OutputSchema)
+    return _structured_llm
 
 class OutputSchema(BaseModel):
     answer: str = Field(description="The highly detailed, comprehensive, and professional markdown-formatted answer to the user's query.")
     suggested_questions: list[str] = Field(description="Up to 2 short follow-up questions formulated from the USER's perspective (e.g., 'Bagaimana cara kerjanya?', 'Apa langkah selanjutnya?'). Harus dalam bahasa Indonesia.")
 
-structured_llm = llm.with_structured_output(OutputSchema)
+
+def _prototype_fallback_response(query: str, user_msg: str, documents: list):
+    if query == "CONVERSATIONAL":
+        return (
+            "Halo! Saya **Hanka Enterprise AI** (Mode Prototype).\n\n"
+            "> 💡 Anda dapat langsung menanyakan isi dokumen SOP, laporan, atau materi teknis yang ada di Knowledge Base workspace Anda.",
+            ["Dokumen apa saja yang tersedia di workspace ini?", "Bagaimana cara kerja semantic caching Hanka?"],
+        )
+
+    if not documents:
+        return (
+            f"### Ringkasan Prototype untuk: *\"{user_msg}\"*\n\n"
+            "Saat ini backend berjalan dalam **Mode Prototype (tanpa API key Groq/OpenAI/Qdrant)** dan belum ada dokumen terindeks untuk tenant ini.\n\n"
+            "> **Tips:** Masuk sebagai Admin Tenant untuk mengunggah dokumen `.pdf`/`.docx`/`.txt`, atau tambahkan API Key di `.env` untuk mengaktifkan penalaran AI penuh.",
+            ["Bagaimana cara mengunggah dokumen SOP?", "Apa keunggulan paket Business Hanka?"],
+        )
+
+    snippets = []
+    sources = []
+    for doc in documents[:3]:
+        src = doc.get("metadata", {}).get("source", "Dokumen") if isinstance(doc, dict) else "Dokumen"
+        txt = (doc.get("page_content", str(doc)) if isinstance(doc, dict) else str(doc)).strip()
+        excerpt = txt[:550] + ("..." if len(txt) > 550 else "")
+        sources.append(src)
+        snippets.append(f"- **Sumber `{src}`:**\n  {excerpt}")
+
+    unique_sources = ", ".join(dict.fromkeys(sources))
+    answer = (
+        f"### Jawaban dari Knowledge Base (Mode Prototype)\n\n"
+        f"Berdasarkan pencarian pada dokumen **{unique_sources}**, berikut informasi paling relevan untuk pertanyaan Anda (*\"{user_msg}\"*):\n\n"
+        + "\n\n".join(snippets)
+        + "\n\n> **Mode Prototype Aktif:** Respons ini dirangkum langsung dari chunk dokumen lokal. Tambahkan `GROQ_API_KEY`, `OPENAI_API_KEY`, dan `QDRANT_CLUSTER_ENDPOINT` di `.env` untuk sintesis LLM penuh."
+    )
+    return answer, ["Bisa jelaskan detail langkah teknis dari dokumen tersebut?", "Ringkas poin terpentingnya dalam bentuk poin"]
+
 
 def generate_node(state: AgentState):
     start_time = time.time()
@@ -86,6 +129,19 @@ def generate_node(state: AgentState):
         
     with logfire.span(" --- LLM Synthesis"):
         try:
+            structured_llm = _get_structured_llm()
+            if structured_llm is None:
+                ans, sugg = _prototype_fallback_response(query, user_msg, state.get("documents", []))
+                return {
+                    "final_answer": ans,
+                    "suggested_questions": sugg,
+                    "status": "Response generated (Prototype Mode).",
+                    "plan": state["plan"] + ["Prototype Synthesizer"],
+                    "messages": [{"role": "assistant", "content": ans}],
+                    "cache_hit": state["cache_hit"],
+                    "contextualized_query": state.get("contextualized_query", "")
+                }
+
             response = structured_llm.invoke(prompt)
             logfire.info("+++ Respone systhesised via LLM with structured output")
             logfire.info(f"⏱️ [Responder] Execution Time: {time.time() - start_time:.2f} seconds")

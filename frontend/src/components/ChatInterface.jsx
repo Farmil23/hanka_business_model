@@ -5,6 +5,8 @@ import { Send, User, Server, LogOut, PanelLeftClose, PanelLeftOpen, Terminal, Fi
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import ProductTour from './ProductTour'
+import { useTheme } from '../context/ThemeContext'
+import ThemeToggle from './ThemeToggle'
 
 const StreamingMessage = ({ content = '', suggestedQuestions, onComplete, t, setInputValue, submitDirectQuery }) => {
     const safeContent = content || '';
@@ -70,6 +72,7 @@ export default function ChatInterface() {
   const [tenantId, setTenantId] = useState(() => localStorage.getItem('rag_tenant') || '')
   const [threadId, setThreadId] = useState(() => localStorage.getItem('rag_session') || '')
   const { t } = useTranslation()
+  const { isLight, c } = useTheme()
   
   const [messages, setMessages] = useState([])
   const [inputValue, setInputValue] = useState('')
@@ -303,7 +306,14 @@ export default function ChatInterface() {
             isNew: true
         }])
         if (messages.length <= 1) fetchThreads()
-      } else throw new Error("API request failed")
+      } else {
+        const errData = await response.json().catch(() => ({}))
+        if (response.status === 402 && errData.detail) {
+          setMessages(prev => [...prev, { role: 'assistant', content: `⚠️ **Kuota Paket Tercapai:** ${errData.detail}` }])
+        } else {
+          throw new Error(errData.detail || "API request failed")
+        }
+      }
     } catch (error) {
       setMessages(prev => [...prev, { role: 'assistant', content: t('chat.api_error') }])
     } finally {
@@ -336,7 +346,14 @@ export default function ChatInterface() {
             isNew: true
         }])
         if (messages.length <= 1) fetchThreads()
-      } else throw new Error("API request failed")
+      } else {
+        const errData = await response.json().catch(() => ({}))
+        if (response.status === 402 && errData.detail) {
+          setMessages(prev => [...prev, { role: 'assistant', content: `⚠️ **Kuota Paket Tercapai:** ${errData.detail}` }])
+        } else {
+          throw new Error(errData.detail || "API request failed")
+        }
+      }
     } catch (error) {
       setMessages(prev => [...prev, { role: 'assistant', content: '⚠️ **Error:** Terjadi kesalahan saat menghubungi server.' }])
     } finally {
@@ -356,7 +373,7 @@ export default function ChatInterface() {
   const hasMoreFiles = tenantFiles.length > 5
 
   return (
-    <div style={{ display: 'flex', width: '100%', height: '100vh', backgroundColor: '#09090b', color: '#fff', fontFamily: 'Inter, sans-serif', overflow: 'hidden', position: 'relative' }}>
+    <div style={{ display: 'flex', width: '100%', height: '100vh', backgroundColor: c.bgChat, color: c.textMain, fontFamily: 'Inter, sans-serif', overflow: 'hidden', position: 'relative', transition: 'background-color 0.25s, color 0.25s' }}>
         <style>{`
           @keyframes slideDown {
             from { transform: translate(-50%, -100px); opacity: 0; }
@@ -389,11 +406,11 @@ export default function ChatInterface() {
         <div className="primary-sidebar" style={{ 
             width: primarySidebarWidth, 
             opacity: primaryVisible ? 1 : 0,
-            borderRight: primaryVisible ? '1px solid rgba(255,255,255,0.1)' : 'none', 
+            borderRight: primaryVisible ? `1px solid ${c.border}` : 'none', 
             display: 'flex', 
             flexDirection: 'column', 
             padding: '1rem 0', 
-            background: 'rgba(24, 24, 27, 0.95)',
+            background: c.bgChatSidebar,
             transition: 'width 0.3s cubic-bezier(0.4, 0, 0.2, 1), min-width 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
             overflow: 'hidden'
         }}>
@@ -401,7 +418,7 @@ export default function ChatInterface() {
             <div style={{ display: 'flex', alignItems: 'center', padding: '0 1.1rem', marginBottom: '2rem', height: '28px', justifyContent: 'flex-start', overflow: 'hidden' }}>
                 <button 
                     onClick={() => setPrimaryExpanded(!primaryExpanded)}
-                    style={{ background: 'transparent', border: 'none', color: '#a1a1aa', cursor: 'pointer', display: 'flex', alignItems: 'center', padding: 0, minWidth: '24px' }}
+                    style={{ background: 'transparent', border: 'none', color: c.textMuted, cursor: 'pointer', display: 'flex', alignItems: 'center', padding: 0, minWidth: '24px' }}
                 >
                     <Menu size={24} />
                 </button>
@@ -418,9 +435,9 @@ export default function ChatInterface() {
                     }
                 }}
                 style={{ 
-                    background: activeView === 'chat' ? 'rgba(59, 130, 246, 0.2)' : 'transparent', 
+                    background: activeView === 'chat' ? c.accentSoftBg : 'transparent', 
                     border: 'none', 
-                    color: activeView === 'chat' ? '#60a5fa' : '#a1a1aa', 
+                    color: activeView === 'chat' ? c.accentText : c.textMuted, 
                     cursor: 'pointer', 
                     margin: '0 0.5rem 0.5rem', padding: '0.5rem 10px', borderRadius: '0.5rem',
                     display: 'flex', alignItems: 'center', gap: '1rem',
@@ -429,8 +446,6 @@ export default function ChatInterface() {
                     overflow: 'hidden'
                 }}
                 title="Chat"
-                onMouseOver={e => { if(activeView !== 'chat') { e.currentTarget.style.color = '#fff'; e.currentTarget.style.background = 'rgba(255,255,255,0.05)' } }}
-                onMouseOut={e => { if(activeView !== 'chat') { e.currentTarget.style.color = '#a1a1aa'; e.currentTarget.style.background = 'transparent' } }}
             >
                 <MessageSquare size={24} style={{ minWidth: '24px' }} />
                 <span style={{ whiteSpace: 'nowrap', fontWeight: 500, opacity: primaryExpanded ? 1 : 0, transition: 'opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1)' }}>Chat</span>
@@ -447,9 +462,9 @@ export default function ChatInterface() {
                 }}
                 className="tour-kb-tab"
                 style={{ 
-                    background: activeView === 'knowledge_base' ? 'rgba(16, 185, 129, 0.2)' : 'transparent', 
+                    background: activeView === 'knowledge_base' ? 'rgba(16, 185, 129, 0.16)' : 'transparent', 
                     border: 'none', 
-                    color: activeView === 'knowledge_base' ? '#34d399' : '#a1a1aa', 
+                    color: activeView === 'knowledge_base' ? '#10b981' : c.textMuted, 
                     cursor: 'pointer', 
                     margin: '0 0.5rem 1.5rem', padding: '0.5rem 10px', borderRadius: '0.5rem',
                     display: 'flex', alignItems: 'center', gap: '1rem',
@@ -458,8 +473,6 @@ export default function ChatInterface() {
                     overflow: 'hidden'
                 }}
                 title="Knowledge Base"
-                onMouseOver={e => { if(activeView !== 'knowledge_base') { e.currentTarget.style.color = '#fff'; e.currentTarget.style.background = 'rgba(255,255,255,0.05)' } }}
-                onMouseOut={e => { if(activeView !== 'knowledge_base') { e.currentTarget.style.color = '#a1a1aa'; e.currentTarget.style.background = 'transparent' } }}
             >
                 <FolderOpen size={24} style={{ minWidth: '24px' }} />
                 <span style={{ whiteSpace: 'nowrap', fontWeight: 500, opacity: primaryExpanded ? 1 : 0, transition: 'opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1)' }}>Knowledge Base</span>
@@ -470,7 +483,7 @@ export default function ChatInterface() {
             <button 
                 onClick={() => navigate('/guide')}
                 style={{ 
-                    background: 'transparent', border: 'none', color: '#a1a1aa', cursor: 'pointer', 
+                    background: 'transparent', border: 'none', color: c.textMuted, cursor: 'pointer', 
                     margin: '0 0.5rem 0.5rem', padding: '0.5rem 10px', borderRadius: '0.5rem',
                     display: 'flex', alignItems: 'center', gap: '1rem',
                     transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
@@ -478,8 +491,6 @@ export default function ChatInterface() {
                     overflow: 'hidden'
                 }}
                 title={t('chat.btn_docs')}
-                onMouseOver={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.05)'; e.currentTarget.style.color = '#fff' }}
-                onMouseOut={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#a1a1aa' }}
             >
                 <BookOpen size={24} style={{ minWidth: '24px' }} />
                 <span style={{ whiteSpace: 'nowrap', fontWeight: 500, opacity: primaryExpanded ? 1 : 0, transition: 'opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1)' }}>{t('chat.btn_docs')}</span>
@@ -496,8 +507,6 @@ export default function ChatInterface() {
                     overflow: 'hidden'
                 }}
                 title={t('chat.btn_logout')}
-                onMouseOver={e => { e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)' }}
-                onMouseOut={e => { e.currentTarget.style.background = 'transparent' }}
             >
                 <LogOut size={24} style={{ minWidth: '24px' }} />
                 <span style={{ whiteSpace: 'nowrap', fontWeight: 500, opacity: primaryExpanded ? 1 : 0, transition: 'opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1)' }}>{t('chat.btn_logout')}</span>
@@ -508,30 +517,30 @@ export default function ChatInterface() {
         <div className="secondary-sidebar" style={{ 
             width: sidebarOpen ? '280px' : '0px', 
             opacity: sidebarOpen ? 1 : 0,
-            borderRight: sidebarOpen ? '1px solid rgba(255,255,255,0.1)' : 'none', 
-            display: 'flex', flexDirection: 'column', background: 'rgba(24, 24, 27, 0.95)',
+            borderRight: sidebarOpen ? `1px solid ${c.border}` : 'none', 
+            display: 'flex', flexDirection: 'column', background: c.bgChatSidebar,
             transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
             overflow: 'hidden',
             whiteSpace: 'nowrap'
         }}>
             {sidebarOpen && (
                 <>
-                    <div style={{ padding: '1.5rem 1rem', borderBottom: '1px solid rgba(255,255,255,0.05)', position: 'relative' }}>
+                    <div style={{ padding: '1.5rem 1rem', borderBottom: `1px solid ${c.border}`, position: 'relative' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <div style={{ fontSize: '0.75rem', color: '#a1a1aa', fontWeight: 600, letterSpacing: '1px', marginBottom: '0.5rem' }}>WORKSPACE</div>
-                            <button className="mobile-only-close" onClick={() => { setSidebarOpen(false); setPrimaryVisible(false); }} style={{ background: 'none', border: 'none', color: '#a1a1aa', cursor: 'pointer', display: 'none' }}>
+                            <div style={{ fontSize: '0.75rem', color: c.textMuted, fontWeight: 600, letterSpacing: '1px', marginBottom: '0.5rem' }}>WORKSPACE</div>
+                            <button className="mobile-only-close" onClick={() => { setSidebarOpen(false); setPrimaryVisible(false); }} style={{ background: 'none', border: 'none', color: c.textMuted, cursor: 'pointer', display: 'none' }}>
                                 <X size={18} />
                             </button>
                         </div>
-                        <div style={{ fontWeight: 600, fontSize: '1rem', textTransform: 'uppercase', color: '#e4e4e7' }}>{tenantId}</div>
-                        <div style={{ fontSize: '0.7rem', color: '#52525b', marginTop: '0.25rem', fontFamily: 'monospace' }}>Session: {threadId.substring(0,16)}...</div>
+                        <div style={{ fontWeight: 600, fontSize: '1rem', textTransform: 'uppercase', color: c.textMain }}>{tenantId}</div>
+                        <div style={{ fontSize: '0.7rem', color: c.textFaint, marginTop: '0.25rem', fontFamily: 'monospace' }}>Session: {threadId.substring(0,16)}...</div>
                     </div>
                     
                     <div style={{ flex: 1, overflowY: 'auto', padding: '1rem', display: 'flex', flexDirection: 'column' }}>
                         
                         {/* CHAT HISTORY SECTION */}
                         <div style={{ flex: 1 }}>
-                            <div style={{ fontSize: '0.75rem', color: '#a1a1aa', fontWeight: 600, letterSpacing: '1px', marginBottom: '1rem' }}>{t('chat.chat_history')}</div>
+                            <div style={{ fontSize: '0.75rem', color: c.textMuted, fontWeight: 600, letterSpacing: '1px', marginBottom: '1rem' }}>{t('chat.chat_history')}</div>
                             
                             {/* NEW CHAT BUTTON */}
                             <button 
@@ -546,9 +555,9 @@ export default function ChatInterface() {
                                 }}
                                 style={{ 
                                     width: '100%',
-                                    background: 'rgba(59, 130, 246, 0.1)', 
-                                    border: '1px dashed rgba(59, 130, 246, 0.3)', 
-                                    color: '#60a5fa', 
+                                    background: c.accentSoftBg, 
+                                    border: '1px dashed rgba(59, 130, 246, 0.4)', 
+                                    color: c.accentText, 
                                     cursor: 'pointer', 
                                     padding: '0.75rem', borderRadius: '0.5rem',
                                     display: 'flex', alignItems: 'center', gap: '0.5rem',
@@ -556,8 +565,6 @@ export default function ChatInterface() {
                                     transition: 'all 0.2s',
                                     fontWeight: 500
                                 }}
-                                onMouseOver={e => { e.currentTarget.style.background = 'rgba(59, 130, 246, 0.2)'; e.currentTarget.style.borderStyle = 'solid' }}
-                                onMouseOut={e => { e.currentTarget.style.background = 'rgba(59, 130, 246, 0.1)'; e.currentTarget.style.borderStyle = 'dashed' }}
                             >
                                 <MessageSquarePlus size={18} /> {t('chat.new_chat')}
                             </button>
@@ -569,8 +576,8 @@ export default function ChatInterface() {
                                     style={{ 
                                         display: 'flex', alignItems: 'center', justifyContent: 'space-between', 
                                         padding: '0.6rem', borderRadius: '0.5rem', cursor: 'pointer',
-                                        background: t.thread_id === threadId ? 'rgba(59, 130, 246, 0.15)' : 'transparent',
-                                        color: t.thread_id === threadId ? '#fff' : '#a1a1aa'
+                                        background: t.thread_id === threadId ? c.accentSoftBg : 'transparent',
+                                        color: t.thread_id === threadId ? c.textMain : c.textMuted
                                     }}
                                     onClick={() => {
                                         setThreadId(t.thread_id)
@@ -581,8 +588,6 @@ export default function ChatInterface() {
                                             setPrimaryVisible(false)
                                         }
                                     }}
-                                    onMouseOver={e => { if(t.thread_id !== threadId) e.currentTarget.style.background = 'rgba(255,255,255,0.05)' }}
-                                    onMouseOut={e => { if(t.thread_id !== threadId) e.currentTarget.style.background = 'transparent' }}
                                 >
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', overflow: 'hidden' }}>
                                         <MessageSquare size={14} style={{ minWidth: '14px' }} />
@@ -593,7 +598,7 @@ export default function ChatInterface() {
                                     
                                     <Edit2 
                                         size={12} 
-                                        style={{ opacity: t.thread_id === threadId ? 1 : 0.2, cursor: 'pointer' }} 
+                                        style={{ opacity: t.thread_id === threadId ? 1 : 0.35, cursor: 'pointer' }} 
                                         onClick={(e) => { e.stopPropagation(); openRenameModal(t) }}
                                     />
                                 </div>
@@ -602,26 +607,26 @@ export default function ChatInterface() {
                     </div>
 
                     {/* KNOWLEDGE BASE SECTION (Accordion) */}
-                    <div style={{ marginTop: 'auto', borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '1rem' }}>
+                    <div style={{ marginTop: 'auto', borderTop: `1px solid ${c.border}`, paddingTop: '1rem' }}>
                         <div 
                             style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', marginBottom: kbExpanded ? '1rem' : '0' }}
                             onClick={() => setKbExpanded(!kbExpanded)}
                         >
-                            <div style={{ fontSize: '0.75rem', color: '#a1a1aa', fontWeight: 600, letterSpacing: '1px' }}>{t('chat.knowledge_base').toUpperCase()}</div>
-                            {kbExpanded ? <ChevronDown size={14} color="#a1a1aa" /> : <ChevronUp size={14} color="#a1a1aa" />}
+                            <div style={{ fontSize: '0.75rem', color: c.textMuted, fontWeight: 600, letterSpacing: '1px' }}>{t('chat.knowledge_base').toUpperCase()}</div>
+                            {kbExpanded ? <ChevronDown size={14} color={c.textMuted} /> : <ChevronUp size={14} color={c.textMuted} />}
                         </div>
                         
                         {kbExpanded && (
                             <>
                                 {tenantFiles.length === 0 ? (
-                                    <div style={{ fontSize: '0.8rem', color: '#52525b', fontStyle: 'italic' }}>{t('chat.files_empty')}</div>
+                                    <div style={{ fontSize: '0.8rem', color: c.textFaint, fontStyle: 'italic' }}>{t('chat.files_empty')}</div>
                                 ) : (
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
                                         {visibleFiles.map(f => (
-                                            <div key={f.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(255,255,255,0.03)', padding: '0.6rem', borderRadius: '0.5rem' }}>
+                                            <div key={f.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: c.bgSubtle, padding: '0.6rem', borderRadius: '0.5rem', border: `1px solid ${c.border}` }}>
                                                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', overflow: 'hidden' }}>
                                                     <FileText size={14} color="#10b981" style={{ minWidth: '14px' }} />
-                                                    <span style={{ fontSize: '0.8rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={f.filename}>
+                                                    <span style={{ fontSize: '0.8rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: c.textMain }} title={f.filename}>
                                                         {f.filename}
                                                     </span>
                                                 </div>
@@ -641,8 +646,8 @@ export default function ChatInterface() {
                                                 }}
                                                 style={{ 
                                                     marginTop: '0.5rem', width: '100%', padding: '0.5rem', 
-                                                    background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', 
-                                                    color: '#e4e4e7', borderRadius: '0.5rem', cursor: 'pointer',
+                                                    background: c.bgSubtle, border: `1px solid ${c.border}`, 
+                                                    color: c.textMain, borderRadius: '0.5rem', cursor: 'pointer',
                                                     fontSize: '0.8rem', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.5rem'
                                                 }}
                                             >
@@ -661,15 +666,16 @@ export default function ChatInterface() {
 
         {/* MAIN AREA */}
         <div className="chat-main-container" style={{ flex: 1, display: 'flex', flexDirection: 'column', position: 'relative', width: '100%', overflow: 'hidden' }}>
-            <header style={{ padding: '1rem 1.5rem', borderBottom: '1px solid rgba(255,255,255,0.05)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <header style={{ padding: '1rem 1.5rem', borderBottom: `1px solid ${c.border}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: isLight ? '#ffffff' : 'transparent' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                    <button onClick={() => { setSidebarOpen(!sidebarOpen); setPrimaryVisible(!primaryVisible); }} style={{ background: 'transparent', border: 'none', color: '#a1a1aa', cursor: 'pointer' }}>
+                    <button onClick={() => { setSidebarOpen(!sidebarOpen); setPrimaryVisible(!primaryVisible); }} style={{ background: 'transparent', border: 'none', color: c.textMuted, cursor: 'pointer' }}>
                         {(sidebarOpen || primaryVisible) ? <PanelLeftClose size={20} /> : <PanelLeftOpen size={20} />}
                     </button>
-                    <h1 style={{ fontSize: '1.2rem', margin: 0, fontWeight: 500 }}>
+                    <h1 style={{ fontSize: '1.2rem', margin: 0, fontWeight: 500, color: c.textMain }}>
                         {activeView === 'knowledge_base' ? t('chat.knowledge_base') : 'Hanka Enterprise'}
                     </h1>
                 </div>
+                <ThemeToggle />
             </header>
 
             {activeView === 'knowledge_base' ? (
@@ -677,31 +683,31 @@ export default function ChatInterface() {
                     <div style={{ maxWidth: '800px', width: '100%' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
                             <div>
-                                <h2 style={{ fontSize: '1.5rem', margin: '0 0 0.5rem 0', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                                <h2 style={{ fontSize: '1.5rem', margin: '0 0 0.5rem 0', display: 'flex', alignItems: 'center', gap: '0.75rem', color: c.textMain }}>
                                     <FolderOpen size={28} color="#10b981" /> Tenant Files
                                 </h2>
-                                <p style={{ margin: 0, color: '#a1a1aa', fontSize: '0.95rem' }}>View and download documents uploaded by your Tenant Administrator.</p>
+                                <p style={{ margin: 0, color: c.textMuted, fontSize: '0.95rem' }}>View and download documents uploaded by your Tenant Administrator.</p>
                             </div>
-                            <div style={{ background: 'rgba(16, 185, 129, 0.1)', color: '#34d399', padding: '0.5rem 1rem', borderRadius: '99px', fontSize: '0.85rem', fontWeight: 600 }}>
+                            <div style={{ background: 'rgba(16, 185, 129, 0.12)', color: '#10b981', padding: '0.5rem 1rem', borderRadius: '99px', fontSize: '0.85rem', fontWeight: 600 }}>
                                 {tenantFiles.length} Total Files
                             </div>
                         </div>
 
                         {tenantFiles.length === 0 ? (
-                            <div style={{ textAlign: 'center', padding: '4rem', background: 'rgba(255,255,255,0.02)', borderRadius: '1rem', border: '1px dashed rgba(255,255,255,0.1)' }}>
-                                <FileText size={48} color="#52525b" style={{ margin: '0 auto 1rem' }} />
-                                <h3 style={{ color: '#e4e4e7', margin: '0 0 0.5rem' }}>{t('chat.files_empty')}</h3>
-                                <p style={{ color: '#a1a1aa', fontSize: '0.9rem', margin: 0 }}>{t('chat.files_empty_desc')}</p>
+                            <div style={{ textAlign: 'center', padding: '4rem', background: c.bgCard, borderRadius: '1rem', border: `1px dashed ${c.borderStrong}` }}>
+                                <FileText size={48} color={c.textFaint} style={{ margin: '0 auto 1rem' }} />
+                                <h3 style={{ color: c.textMain, margin: '0 0 0.5rem' }}>{t('chat.files_empty')}</h3>
+                                <p style={{ color: c.textMuted, fontSize: '0.9rem', margin: 0 }}>{t('chat.files_empty_desc')}</p>
                             </div>
                         ) : (
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                                 {tenantFiles.map(f => (
-                                    <div key={f.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(255,255,255,0.03)', padding: '1.25rem', borderRadius: '0.75rem', border: '1px solid rgba(255,255,255,0.05)', transition: 'transform 0.2s', cursor: 'default' }} onMouseOver={e => e.currentTarget.style.transform = 'translateY(-2px)'} onMouseOut={e => e.currentTarget.style.transform = 'none'}>
+                                    <div key={f.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: c.bgCard, padding: '1.25rem', borderRadius: '0.75rem', border: `1px solid ${c.border}`, boxShadow: c.cardShadow, transition: 'transform 0.2s', cursor: 'default' }}>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', overflow: 'hidden' }}>
-                                            <div style={{ width: '40px', height: '40px', background: 'rgba(16, 185, 129, 0.1)', borderRadius: '0.5rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                            <div style={{ width: '40px', height: '40px', background: 'rgba(16, 185, 129, 0.12)', borderRadius: '0.5rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                                                 <FileText size={20} color="#10b981" />
                                             </div>
-                                            <span style={{ fontSize: '1rem', color: '#fff', fontWeight: 500 }}>{f.filename}</span>
+                                            <span style={{ fontSize: '1rem', color: c.textMain, fontWeight: 500 }}>{f.filename}</span>
                                         </div>
                                         <button onClick={() => handleDownload(f.id, f.filename)} style={{ background: '#3b82f6', border: 'none', color: '#fff', cursor: 'pointer', padding: '0.5rem 1rem', borderRadius: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', fontWeight: 500 }}>
                                             <Download size={16} /> Download
@@ -718,17 +724,17 @@ export default function ChatInterface() {
                         <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '1.5rem', paddingBottom: '2rem' }}>
                             {messages.length <= 1 && !isLoading && (
                                 <div style={{ textAlign: 'center', marginTop: '10vh', animation: 'fadeIn 0.5s ease' }}>
-                                    <div style={{ width: '48px', height: '48px', background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(139, 92, 246, 0.15))', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.5rem', border: '1px solid rgba(255, 255, 255, 0.05)', boxShadow: '0 8px 32px rgba(0,0,0,0.2)' }}>
-                                        <Scale size={24} color="#818cf8" />
+                                    <div style={{ width: '48px', height: '48px', background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.12), rgba(139, 92, 246, 0.18))', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.5rem', border: `1px solid ${c.border}`, boxShadow: c.cardShadow }}>
+                                        <Scale size={24} color="#6366f1" />
                                     </div>
-                                    <h2 className="chat-welcome-title" style={{ fontSize: '2rem', margin: '0 0 0.5rem 0', fontWeight: 400, letterSpacing: '-0.02em', color: '#f4f4f5' }}>{t('chat.welcome_hanka')} <span style={{fontWeight: 600, background: 'linear-gradient(to right, #60a5fa, #a78bfa)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', color: 'transparent'}}>Hanka</span></h2>
-                                    <p className="chat-welcome-subtitle" style={{ color: '#71717a', fontSize: '0.95rem', maxWidth: '500px', margin: '0 auto 2.5rem', lineHeight: 1.5, padding: '0 1rem' }}>
+                                    <h2 className="chat-welcome-title" style={{ fontSize: '2rem', margin: '0 0 0.5rem 0', fontWeight: 400, letterSpacing: '-0.02em', color: c.textMain }}>{t('chat.welcome_hanka')} <span style={{fontWeight: 600, background: 'linear-gradient(to right, #3b82f6, #8b5cf6)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', color: 'transparent'}}>Hanka</span></h2>
+                                    <p className="chat-welcome-subtitle" style={{ color: c.textMuted, fontSize: '0.95rem', maxWidth: '500px', margin: '0 auto 2.5rem', lineHeight: 1.5, padding: '0 1rem' }}>
                                         Halo! Saya adalah asisten AI pintar yang siap membantu Anda mencari informasi, menganalisis dokumen perusahaan, dan menjawab berbagai pertanyaan operasional. Pilih salah satu saran di bawah atau ketik pertanyaan Anda sendiri!
                                     </p>
                                     
                                     <div className="welcome-prompts-grid" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', justifyContent: 'center', maxWidth: '650px', margin: '0 auto' }}>
                                         {['Buatkan ringkasan dari dokumen perusahaan terbaru', 'Apa saja SOP operasional kita?', 'Jelaskan kebijakan cuti dan aturan kerja', 'Bantu saya menyusun email berdasarkan data'].map((prompt, i) => (
-                                            <button key={i} onClick={() => { setInputValue(prompt); textareaRef.current?.focus() }} style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.08)', padding: '0.6rem 1.25rem', borderRadius: '9999px', color: '#a1a1aa', cursor: 'pointer', textAlign: 'center', transition: 'all 0.3s ease', fontSize: '0.85rem' }} onMouseOver={e=>{e.currentTarget.style.borderColor='rgba(255,255,255,0.2)'; e.currentTarget.style.color='#e4e4e7'; e.currentTarget.style.background='rgba(255,255,255,0.02)'}} onMouseOut={e=>{e.currentTarget.style.borderColor='rgba(255,255,255,0.08)'; e.currentTarget.style.color='#a1a1aa'; e.currentTarget.style.background='transparent'}}>
+                                            <button key={i} onClick={() => { setInputValue(prompt); textareaRef.current?.focus() }} style={{ background: c.bgCard, border: `1px solid ${c.border}`, padding: '0.6rem 1.25rem', borderRadius: '9999px', color: c.textBody, cursor: 'pointer', textAlign: 'center', transition: 'all 0.3s ease', fontSize: '0.85rem' }}>
                                                 {prompt}
                                             </button>
                                         ))}
@@ -739,20 +745,22 @@ export default function ChatInterface() {
                             {messages.map((msg, idx) => (
                             <div key={idx} style={{ display: 'flex', gap: '1rem', justifyContent: msg.role === 'user' ? 'flex-end' : 'flex-start' }}>
                                 {msg.role === 'assistant' && (
-                                    <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: '#1e1b4b', border: '1px solid #4338ca', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                                        <Scale size={16} color="#818cf8" />
+                                    <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: isLight ? '#eef2ff' : '#1e1b4b', border: '1px solid #6366f1', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                        <Scale size={16} color="#6366f1" />
                                     </div>
                                 )}
                                 <div style={{ 
                                     maxWidth: '85%', 
-                                    background: msg.role === 'user' ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.3)', 
+                                    background: msg.role === 'user' ? (isLight ? '#2563eb' : 'rgba(255,255,255,0.1)') : (isLight ? '#ffffff' : 'rgba(0,0,0,0.3)'), 
+                                    color: msg.role === 'user' ? '#ffffff' : c.textMain,
                                     padding: '1rem 1.5rem', 
                                     borderRadius: '1rem',
                                     borderTopRightRadius: msg.role === 'user' ? 0 : '1rem',
                                     borderTopLeftRadius: msg.role === 'assistant' ? 0 : '1rem',
                                     lineHeight: 1.6,
                                     position: 'relative',
-                                    boxShadow: msg.role === 'assistant' ? 'inset 0 0 0 1px rgba(255,255,255,0.05)' : 'none'
+                                    border: msg.role === 'assistant' ? `1px solid ${c.border}` : 'none',
+                                    boxShadow: msg.role === 'assistant' ? c.cardShadow : 'none'
                                 }}>
                                     {msg.role === 'user' ? (
                                         <div style={{ fontSize: '0.95rem' }}>{msg.content}</div>
@@ -828,20 +836,20 @@ export default function ChatInterface() {
                             ))}
                             {isLoading && (
                             <div style={{ display: 'flex', gap: '1rem', animation: 'fadeIn 0.3s ease' }}>
-                                <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: '#1e1b4b', border: '1px solid #4338ca', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                    <Loader2 size={16} color="#818cf8" className="spin" />
+                                <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: isLight ? '#eef2ff' : '#1e1b4b', border: '1px solid #6366f1', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                    <Loader2 size={16} color="#6366f1" className="spin" />
                                 </div>
-                                <div style={{ background: 'rgba(0,0,0,0.3)', padding: '0.75rem 1.25rem', borderRadius: '1rem', borderTopLeftRadius: 0, display: 'flex', flexDirection: 'column', gap: '0.25rem', justifyContent: 'center', minWidth: '220px', border: '1px solid rgba(255,255,255,0.05)' }}>
+                                <div style={{ background: c.bgCard, padding: '0.75rem 1.25rem', borderRadius: '1rem', borderTopLeftRadius: 0, display: 'flex', flexDirection: 'column', gap: '0.25rem', justifyContent: 'center', minWidth: '220px', border: `1px solid ${c.border}` }}>
                                     
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#818cf8', fontSize: '0.85rem', fontWeight: 500 }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#6366f1', fontSize: '0.85rem', fontWeight: 500 }}>
                                         {loadingSteps[loadingStepIdx].icon}
                                         <span className="fade-text" key={loadingStepIdx}>{loadingSteps[loadingStepIdx].text}</span>
                                     </div>
 
                                     {/* Progress Bar */}
-                                    <div style={{ width: '100%', height: '3px', background: 'rgba(255,255,255,0.1)', borderRadius: '3px', overflow: 'hidden', marginTop: '0.25rem' }}>
+                                    <div style={{ width: '100%', height: '3px', background: c.border, borderRadius: '3px', overflow: 'hidden', marginTop: '0.25rem' }}>
                                         <div style={{ 
-                                            height: '100%', background: '#818cf8', 
+                                            height: '100%', background: '#6366f1', 
                                             width: `${((loadingStepIdx + 1) / loadingSteps.length) * 100}%`,
                                             transition: 'width 0.5s ease-out'
                                         }}></div>
@@ -863,7 +871,7 @@ export default function ChatInterface() {
                         </div>
                     </main>
 
-                    <div className="chat-input-container" style={{ width: '100%', boxSizing: 'border-box', padding: '0 2rem 2rem 2rem' }}>
+                    <div className="chat-input-container" style={{ width: '100%', boxSizing: 'border-box', padding: '0 2rem 2rem 2rem', background: 'transparent' }}>
                         <form onSubmit={handleSubmit} style={{ width: '100%', maxWidth: '1200px', margin: '0 auto', position: 'relative', boxSizing: 'border-box' }}>
                             <textarea
                                 className="chat-input tour-input"
@@ -876,9 +884,10 @@ export default function ChatInterface() {
                                 rows={1}
                                 style={{
                                     width: '100%', padding: '1.2rem 4.5rem 1.2rem 1.5rem',
-                                    background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)',
-                                    borderRadius: '1.5rem', color: '#fff', fontSize: '1rem', resize: 'none', outline: 'none',
-                                    maxHeight: '150px', overflowY: 'auto', boxSizing: 'border-box', fontFamily: 'inherit'
+                                    background: isLight ? '#ffffff' : 'rgba(255,255,255,0.05)', border: `1px solid ${c.borderStrong}`,
+                                    borderRadius: '1.5rem', color: c.textMain, fontSize: '1rem', resize: 'none', outline: 'none',
+                                    maxHeight: '150px', overflowY: 'auto', boxSizing: 'border-box', fontFamily: 'inherit',
+                                    boxShadow: isLight ? c.cardShadow : 'none'
                                 }}
                             />
                             <button 
@@ -886,7 +895,7 @@ export default function ChatInterface() {
                                 disabled={!inputValue.trim() || isLoading}
                                 style={{
                                     position: 'absolute', right: '1.5rem', bottom: '0.6rem',
-                                    background: inputValue.trim() ? '#3b82f6' : 'rgba(255,255,255,0.1)', 
+                                    background: inputValue.trim() ? '#3b82f6' : c.border, 
                                     border: 'none', color: '#fff', width: '36px', height: '36px', borderRadius: '50%',
                                     display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: inputValue.trim() ? 'pointer' : 'not-allowed',
                                     transition: 'background 0.2s', zIndex: 10
@@ -895,7 +904,7 @@ export default function ChatInterface() {
                                 <Send size={16} />
                             </button>
                         </form>
-                        <div style={{ textAlign: 'center', fontSize: '0.75rem', color: '#52525b', margin: '0.75rem 0' }}>
+                        <div style={{ textAlign: 'center', fontSize: '0.75rem', color: c.textFaint, margin: '0.75rem 0' }}>
                             {t('chat.ai_disclaimer', 'AI can make mistakes. Consider verifying important information.')}
                         </div>
                     </div>
@@ -907,18 +916,18 @@ export default function ChatInterface() {
         
         {/* Rename Modal */}
         {renameModalOpen && (
-            <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(5px)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 }}>
-                <div style={{ background: '#18181b', padding: '2rem', borderRadius: '1rem', width: '90%', maxWidth: '400px', border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.5)' }}>
+            <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: c.bgOverlay, backdropFilter: 'blur(5px)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 }}>
+                <div style={{ background: c.bgModalCard, color: c.textMain, padding: '2rem', borderRadius: '1rem', width: '90%', maxWidth: '400px', border: `1px solid ${c.border}`, boxShadow: '0 25px 50px -12px rgba(0,0,0,0.3)' }}>
                     <h3 style={{ marginTop: 0, marginBottom: '1rem' }}>{t('chat.title_rename')}</h3>
                     <input 
                         value={editTitle} 
                         onChange={e => setEditTitle(e.target.value)} 
                         autoFocus
-                        style={{ width: '100%', padding: '0.75rem', borderRadius: '0.5rem', background: 'rgba(0,0,0,0.5)', border: '1px solid #3b82f6', color: '#fff', marginBottom: '1.5rem', outline: 'none' }}
+                        style={{ width: '100%', padding: '0.75rem', borderRadius: '0.5rem', background: c.bgInput, border: '1px solid #3b82f6', color: c.textMain, marginBottom: '1.5rem', outline: 'none' }}
                         onKeyDown={e => { if (e.key === 'Enter') handleRename() }}
                     />
                     <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem' }}>
-                        <button onClick={closeRenameModal} style={{ padding: '0.5rem 1rem', background: 'transparent', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', borderRadius: '0.5rem', cursor: 'pointer' }}>{t('chat.btn_cancel')}</button>
+                        <button onClick={closeRenameModal} style={{ padding: '0.5rem 1rem', background: 'transparent', border: `1px solid ${c.borderStrong}`, color: c.textMain, borderRadius: '0.5rem', cursor: 'pointer' }}>{t('chat.btn_cancel')}</button>
                         <button onClick={handleRename} style={{ padding: '0.5rem 1rem', background: '#3b82f6', border: 'none', color: '#fff', borderRadius: '0.5rem', cursor: 'pointer' }}>{t('chat.btn_save')}</button>
                     </div>
                 </div>

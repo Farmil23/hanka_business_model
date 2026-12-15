@@ -6,6 +6,7 @@ import shutil
 import threading
 import json
 from app.services.auth.client_manager import get_db_connection
+from app.services.billing.plans import check_tenant_quota
 from app.ingestion.processor import process_file
 from app.services.auth.jwt_handler import verify_token
 
@@ -64,6 +65,9 @@ def update_user_status(req: StatusUpdate, background_tasks: BackgroundTasks, use
                 if user["role"] != "super_admin" and target_user[0] != user["tenant_id"]:
                     raise HTTPException(status_code=403, detail="Cannot modify user from another tenant")
                 
+                if req.status == "approved":
+                    check_tenant_quota(target_user[0], "users")
+
                 cur.execute("UPDATE users SET status = %s WHERE username = %s", (req.status, req.username))
                 return {"message": f"User {req.username} status updated to {req.status}"}
     except HTTPException as e:
@@ -154,6 +158,8 @@ def upload_file(file: UploadFile = File(...), target_tenant: Optional[str] = For
             if not target_tenant:
                 raise HTTPException(status_code=400, detail="Super Admin must specify a target_tenant")
             tenant_id = target_tenant
+        else:
+            check_tenant_quota(tenant_id, "documents")
             
         upload_dir = os.path.join("uploads", tenant_id)
         os.makedirs(upload_dir, exist_ok=True)
@@ -177,6 +183,8 @@ def upload_file(file: UploadFile = File(...), target_tenant: Optional[str] = For
         ).start()
         
         return {"message": f"File {file.filename} uploaded and ingestion started."}
+    except HTTPException as e:
+        raise e
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -200,9 +208,20 @@ def get_all_tenants(user: dict = Depends(require_super_admin)):
     try:
         with get_db_connection() as conn:
             with conn.cursor() as cur:
-                cur.execute("SELECT id, name, api_key, created_at FROM tenants")
+                cur.execute("SELECT id, name, api_key, plan_id, billing_cycle, subscription_status, created_at FROM tenants")
                 rows = cur.fetchall()
-                tenants = [{"id": r[0], "name": r[1], "api_key": r[2], "created_at": r[3]} for r in rows]
+                tenants = [
+                    {
+                        "id": r[0],
+                        "name": r[1],
+                        "api_key": r[2],
+                        "plan_id": r[3] or "starter",
+                        "billing_cycle": r[4] or "monthly",
+                        "subscription_status": r[5] or "active",
+                        "created_at": r[6],
+                    }
+                    for r in rows
+                ]
                 return {"tenants": tenants}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

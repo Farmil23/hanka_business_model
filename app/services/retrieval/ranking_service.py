@@ -1,3 +1,5 @@
+import os
+import tempfile
 import time
 import logfire
 from flashrank import Ranker, RerankRequest
@@ -15,8 +17,8 @@ def _get_ranker() -> Ranker:
     if _ranker is None:
         logfire.info("🧠 Initializing FlashRank Model (TinyBERT) locally...")
         try:
-            # We use a specific cache directory to avoid permission issues in production
-            _ranker = Ranker(cache_dir="/tmp/flashrank")
+            cache_dir = os.path.join(tempfile.gettempdir(), "flashrank")
+            _ranker = Ranker(cache_dir=cache_dir)
         except Exception:
             _ranker = Ranker()
     return _ranker

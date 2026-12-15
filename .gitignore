@@ -1,5 +1,8 @@
 # Environments
 .env
+.env.*
+!.env.example
+!frontend/.env.example
 .venv
 env/
 venv/
@@ -34,14 +37,15 @@ MANIFEST
 # Frontend / Node
 node_modules/
 dist/
+frontend/dist/
 build/
 .npm/
 
 # Logs & Databases
 *.log
 *.sqlite3
-data/
-db/
+/data/
+/db/
 
 # IDE / OS
 .idea/
