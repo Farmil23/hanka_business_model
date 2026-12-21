@@ -138,7 +138,7 @@ def generate_node(state: AgentState):
                     "status": "Response generated (Prototype Mode).",
                     "plan": state["plan"] + ["Prototype Synthesizer"],
                     "messages": [{"role": "assistant", "content": ans}],
-                    "cache_hit": state["cache_hit"],
+                    "cache_hit": state.get("cache_hit", False),
                     "contextualized_query": state.get("contextualized_query", "")
                 }
 
@@ -152,11 +152,36 @@ def generate_node(state: AgentState):
                 "status" : "Response generated.",
                 "plan" : state["plan"],
                 "messages" : [{"role": "assistant", "content": response.answer}],
-                "cache_hit" : state["cache_hit"],
+                "cache_hit" : state.get("cache_hit", False),
                 "contextualized_query" : state.get("contextualized_query", "")
             }
         
         except Exception as e:
-            logfire.error(f"LLM Generation failed: {e}")
-            logfire.info(f"⏱️ [Responder] Execution Time: {time.time() - start_time:.2f} seconds")
-            raise e 
+            logfire.error(f"LLM Generation failed ({e}); trying plain LLM or prototype fallback.")
+            try:
+                plain_llm = get_robust_llm(temperature=0)
+                if plain_llm is not None:
+                    plain_resp = plain_llm.invoke(prompt)
+                    plain_text = plain_resp.content if hasattr(plain_resp, "content") else str(plain_resp)
+                    return {
+                        "final_answer": plain_text,
+                        "suggested_questions": [],
+                        "status": "Response generated (Plain LLM fallback).",
+                        "plan": state["plan"] + ["Plain LLM Fallback"],
+                        "messages": [{"role": "assistant", "content": plain_text}],
+                        "cache_hit": state.get("cache_hit", False),
+                        "contextualized_query": state.get("contextualized_query", "")
+                    }
+            except Exception as plain_err:
+                logfire.error(f"Plain LLM fallback also failed ({plain_err}); using prototype fallback.")
+
+            ans, sugg = _prototype_fallback_response(query, user_msg, state.get("documents", []))
+            return {
+                "final_answer": ans,
+                "suggested_questions": sugg,
+                "status": "Response generated (Prototype Fallback).",
+                "plan": state["plan"] + ["Prototype Fallback"],
+                "messages": [{"role": "assistant", "content": ans}],
+                "cache_hit": state.get("cache_hit", False),
+                "contextualized_query": state.get("contextualized_query", "")
+            }

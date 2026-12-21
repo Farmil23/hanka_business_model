@@ -49,11 +49,16 @@ def planner_node ( state: AgentState):
     
     with logfire.span("🧠 Planner Decision"):
         llm = _get_planner_llm()
+        greetings = {"halo", "hai", "hi", "hello", "terima kasih", "makasih", "thanks", "ok", "oke"}
+        fallback_decision = "CONVERSATIONAL" if user_message.strip().lower() in greetings else (state.get("contextualized_query") or user_message)
         if llm is None:
-            greetings = {"halo", "hai", "hi", "hello", "terima kasih", "makasih", "thanks", "ok", "oke"}
-            decision = "CONVERSATIONAL" if user_message.strip().lower() in greetings else (state.get("contextualized_query") or user_message)
+            decision = fallback_decision
         else:
-            decision = llm.invoke(prompt).content.strip()
+            try:
+                decision = llm.invoke(prompt).content.strip()
+            except Exception as e:
+                logfire.warning(f"Planner LLM failed ({e}); using local fallback.")
+                decision = fallback_decision
         logfire.info(f"Intent identified: {decision}")
     
     if "conversational" in decision.lower() or decision.strip() == "":
