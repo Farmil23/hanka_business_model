@@ -7,6 +7,7 @@ import DummyCheckoutModal from './DummyCheckoutModal'
 import { useTheme } from '../context/ThemeContext'
 import { useToast } from '../context/ToastContext'
 import ThemeToggle from './ThemeToggle'
+import HankaLogo from './HankaLogo'
 
 export default function LandingPage() {
   const navigate = useNavigate()
@@ -231,7 +232,7 @@ export default function LandingPage() {
       {/* Navbar */}
       <nav className="navbar" style={{ position: 'sticky', top: 0, left: 0, right: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem 4rem', zIndex: 100, background: c.navBg, backdropFilter: 'blur(16px)', borderBottom: `1px solid ${c.border}` }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', cursor: 'pointer', zIndex: 101 }} onClick={() => window.scrollTo({top: 0, behavior: 'smooth'})}>
-          <Scale size={28} color={c.textMain} />
+          <HankaLogo size={30} color={c.textMain} />
           <span style={{ fontSize: '1.4rem', fontWeight: 700, letterSpacing: '0.5px', color: c.textMain }}>Hanka</span>
         </div>
         
@@ -918,7 +919,7 @@ export default function LandingPage() {
                       <button 
                         onClick={handleDemoLogin}
                         style={{ background: '#2563eb', color: '#fff', border: 'none', padding: '1rem', borderRadius: '4px', fontWeight: 600, fontSize: '1rem', marginBottom: '1rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
-                          <Scale size={18} /> Coba Akun Demo
+                          <HankaLogo size={18} color="#ffffff" /> Coba Akun Demo
                       </button>
                       
                       <Link to="/login" style={{ textDecoration: 'none', background: 'transparent', border: `1px solid ${c.borderStrong}`, color: c.textMain, padding: '1rem', borderRadius: '4px', fontWeight: 500, fontSize: '1rem', textAlign: 'center' }}>

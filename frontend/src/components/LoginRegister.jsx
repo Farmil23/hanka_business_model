@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Scale, Check, ArrowLeft, Sparkles } from 'lucide-react'
+import { Check, ArrowLeft, Sparkles } from 'lucide-react'
 import { useGoogleLogin } from '@react-oauth/google'
 import { useTheme } from '../context/ThemeContext'
 import { useToast } from '../context/ToastContext'
 import ThemeToggle from './ThemeToggle'
+import HankaLogo from './HankaLogo'
 
 export default function LoginRegister() {
   const [isLogin, setIsLogin] = useState(true)
@@ -434,7 +435,7 @@ export default function LoginRegister() {
           </header>
           <main style={{ maxWidth: '400px', width: '100%', animation: 'fadeIn 0.3s ease-out' }}>
             <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
-              <Scale size={48} color="#3b82f6" style={{ marginBottom: '1rem' }} />
+              <HankaLogo size={48} color="#3b82f6" style={{ marginBottom: '1rem' }} />
               <h1 style={{ fontSize: '1.75rem', fontWeight: 600, color: c.textMain, marginBottom: '0.5rem' }}>{t('login.google_welcome')}</h1>
               <p style={{ color: c.textMuted, fontSize: '0.95rem', lineHeight: 1.6 }}>
                 {t('login.google_desc')}
@@ -559,7 +560,7 @@ export default function LoginRegister() {
         
         {/* Logo */}
         <Link to="/" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '48px', height: '48px', background: c.bgSubtle, borderRadius: '12px', border: `1px solid ${c.border}`, color: c.textMain, textDecoration: 'none', marginBottom: '2rem' }}>
-          <Scale size={24} />
+          <HankaLogo size={28} color={c.textMain} />
         </Link>
 
         <h2 style={{ fontSize: '1.75rem', fontWeight: 600, color: c.textMain, textAlign: 'center', margin: '0 0 0.5rem 0', letterSpacing: '-0.02em' }}>

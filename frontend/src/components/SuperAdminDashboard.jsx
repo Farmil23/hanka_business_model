@@ -13,6 +13,7 @@ import { formatIDR } from '../data/pricingPlans'
 import { useTheme } from '../context/ThemeContext'
 import ThemeToggle from './ThemeToggle'
 import ProfileModal from './ProfileModal'
+import HankaLogo from './HankaLogo'
 
 export default function SuperAdminDashboard() {
   const { t } = useTranslation()
@@ -284,7 +285,7 @@ export default function SuperAdminDashboard() {
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: sidebarExpanded ? 'space-between' : 'center', width: '100%', marginBottom: sidebarExpanded ? '1rem' : '0' }}>
                     {sidebarExpanded && (
                         <h1 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.5rem', letterSpacing: '0.5px', color: c.textMain }}>
-                            <Scale size={24} color={purpleText} />
+                            <HankaLogo size={24} color={purpleText} />
                             Hanka Admin
                         </h1>
                     )}

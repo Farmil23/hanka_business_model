@@ -9,6 +9,7 @@ import { useTheme } from '../context/ThemeContext'
 import { useToast } from '../context/ToastContext'
 import ThemeToggle from './ThemeToggle'
 import ProfileModal from './ProfileModal'
+import HankaLogo from './HankaLogo'
 
 const StreamingMessage = ({ content = '', suggestedQuestions, onComplete, t, setInputValue, submitDirectQuery }) => {
     const safeContent = content || '';
@@ -745,7 +746,7 @@ export default function ChatInterface() {
                             {messages.length <= 1 && !isLoading && (
                                 <div style={{ textAlign: 'center', marginTop: '10vh', animation: 'fadeIn 0.5s ease' }}>
                                     <div style={{ width: '48px', height: '48px', background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.12), rgba(139, 92, 246, 0.18))', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.5rem', border: `1px solid ${c.border}`, boxShadow: c.cardShadow }}>
-                                        <Scale size={24} color="#6366f1" />
+                                        <HankaLogo size={26} color="#6366f1" />
                                     </div>
                                     <h2 className="chat-welcome-title" style={{ fontSize: '2rem', margin: '0 0 0.5rem 0', fontWeight: 400, letterSpacing: '-0.02em', color: c.textMain }}>{t('chat.welcome_hanka')} <span style={{fontWeight: 600, background: 'linear-gradient(to right, #3b82f6, #8b5cf6)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', color: 'transparent'}}>Hanka</span></h2>
                                     <p className="chat-welcome-subtitle" style={{ color: c.textMuted, fontSize: '0.95rem', maxWidth: '500px', margin: '0 auto 2.5rem', lineHeight: 1.5, padding: '0 1rem' }}>
@@ -766,7 +767,7 @@ export default function ChatInterface() {
                             <div key={idx} style={{ display: 'flex', gap: '1rem', justifyContent: msg.role === 'user' ? 'flex-end' : 'flex-start' }}>
                                 {msg.role === 'assistant' && (
                                     <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: isLight ? '#eef2ff' : '#1e1b4b', border: '1px solid #6366f1', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                                        <Scale size={16} color="#6366f1" />
+                                        <HankaLogo size={18} color="#6366f1" />
                                     </div>
                                 )}
                                 <div style={{ 
